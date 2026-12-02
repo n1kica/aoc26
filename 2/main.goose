@@ -28,20 +28,17 @@ fn main() {
 
     while program.len > 0 {
         var max = current + WAYPOINTS.len / 2;
-        while (max > current) {
+        var stop = false;
+        while (max > current && !stop) {
             let normalized_max = max - current;
-            var stop = false;
             for instruction, j in program {
                 if instruction == WAYPOINTS[max] {
                     program.swap_remove(j);
                     distance += normalized_max;
+                    current = (current + normalized_max) % (WAYPOINTS.len / 2);
                     stop = true;
                     break;
                 }
-            }
-            if stop {
-                current = (current + normalized_max) % (WAYPOINTS.len / 2);
-                break;
             }
             max--;
         }
