@@ -45,4 +45,6 @@ fn main() {
     }
 
     print("part 2: ", distance);
+
+    return 0;
 }

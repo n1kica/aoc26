@@ -41,10 +41,11 @@ i32 main() {
           break;
         }
       }
-      max--;
+      max -= 1;
     }
   }
 
   printf("part 2: %llu\n", distance);
+
   return 0;
 }

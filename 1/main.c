@@ -33,5 +33,6 @@ i32 main() {
     ;
 
   printf("part 2: %d\n", entries[i].id * entries[i - 1].id * entries[i - 2].id);
+
   return 0;
 }

@@ -29,4 +29,6 @@ fn main() {
     }
 
     print("part 2: ", entries[i].id * entries[i - 1].id * entries[i - 2].id);
+
+    return 0;
 }
