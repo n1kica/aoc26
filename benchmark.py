@@ -83,6 +83,20 @@ def build(day):
         "mojo": [mojo_path(), "build", f"{day}/main.mojo", "-O2",
                  "-o", str(BUILD / f"day{day}-mojo")],
     }
+    srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "mojo": "mojo"}
+    cmds = {n: cmd for n, cmd in cmds.items() if (ROOT / day / f"main.{srcs[n]}").exists()}
+    if not cmds:
+        sys.exit(red(f"no solutions found in {day}/ (main.rs, main.goose, main.odin, main.mojo)"))
+    missing = [n for n in srcs if n not in cmds]
+    if missing:
+        step(dim(f"skipping {', '.join(missing)} (no {day}/main.* file)"))
+    tools = {"rust": ["rustc"], "goose": ["goose", "clang"], "odin": ["odin"], "mojo": []}
+    for name in cmds:
+        for tool in tools[name]:
+            if not shutil.which(tool):
+                sys.exit(red(f"missing tool: {tool}"))
+        if name == "mojo" and not cmds[name][0]:
+            sys.exit(red("missing tool: mojo (put it on PATH or set MOJO=/path/to/mojo)"))
     for name, cmd in cmds.items():
         step(f"building {COLORS[name](name)} {dim(' '.join(cmd))}")
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -161,7 +175,7 @@ def report(day, runs, warmup, exes, results, scale):
     st = {n: stats(s) for n, s in results.items()}
     names = list(st)
     print()
-    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale}× input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  " + FLAGS.replace(" · ", "  ·  ")))
+    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale}× input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  " + flags(results, "  ·  ")))
     print()
 
     def better(metric, n, lower=True):
@@ -209,6 +223,8 @@ def report(day, runs, warmup, exes, results, scale):
         vs = ", ".join(f"{COLORS[n](n)} {bold(f'{st[n][metric] / best:.2f}×')}" for n in order[1:])
         return order[0], vs
 
+    if len(names) < 2:
+        return st, sizes
     best, vs = ranking("mean")
     print(f"  {bold('⚡')} {COLORS[best](bold(best))} is fastest  {dim('·')}  slower by: {vs}")
     best, vs = ranking("rss_peak")
@@ -218,7 +234,12 @@ def report(day, runs, warmup, exes, results, scale):
 
 
 HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "mojo": "#ff5f5f"}
-FLAGS = "rustc -C opt-level=2 · goose -O2 --cc clang · odin -o:speed · mojo -O2"
+FLAGS = {"rust": "rustc -C opt-level=2", "goose": "goose -O2 --cc clang",
+         "odin": "odin -o:speed", "mojo": "mojo -O2"}
+
+
+def flags(names, sep=" · "):
+    return sep.join(FLAGS[n] for n in names)
 
 
 def esc(s):
@@ -245,7 +266,7 @@ def render_svg(title, runs, warmup, st, sizes):
     y += 38
     text(pad_x, y, title, fill="#ffffff", size=18, weight="bold")
     y += 22
-    text(pad_x, y, f"{runs} runs · {warmup} warmup · {FLAGS}", fill="#8b949e", size=11)
+    text(pad_x, y, f"{runs} runs · {warmup} warmup · {flags(names)}", fill="#8b949e", size=11)
     for name, vals, fmt, extra in metrics:
         y += 36
         text(pad_x, y, name, fill="#ffffff", size=14, weight="bold")
@@ -264,7 +285,7 @@ def render_svg(title, runs, warmup, st, sizes):
             if n in extra:
                 text(W - pad_x, y, extra[n], fill="#8b949e", size=11, anchor="end")
     y += 30
-    for label, metric in (("fastest", "mean"), ("least memory", "rss_peak")):
+    for label, metric in (("fastest", "mean"), ("least memory", "rss_peak")) if len(names) > 1 else ():
         order = sorted(names, key=lambda n: st[n][metric])
         rest = "  ".join(f"{n} {st[n][metric] / st[order[0]][metric]:.2f}×" for n in order[1:])
         y += 22
@@ -305,7 +326,8 @@ def make_workdir(day, scale, tmp):
     (Path(tmp) / day).mkdir()
     # join copies with a newline unless the file already ends with one,
     # so the last line of one copy never merges with the first line of the next
-    sep = b"" if data.endswith(b"\n") else b"\n"
+    # (single-line inputs like a character stream are concatenated as-is)
+    sep = b"\n" if b"\n" in data and not data.endswith(b"\n") else b""
     (Path(tmp) / day / "input.txt").write_bytes(sep.join([data] * scale))
     step(f"scaled input {scale}× {dim(f'{fmt_bytes(len(data))} → {fmt_bytes(len(data) * scale)}')}")
     return Path(tmp)
@@ -339,11 +361,6 @@ def main():
                    help="benchmark on input.txt repeated N times (temp copy; input.txt is untouched)")
     p.add_argument("--readme", action="store_true", help="write the results table into README.md")
     args = p.parse_args()
-    for tool in ("rustc", "goose", "clang", "odin"):
-        if not shutil.which(tool):
-            sys.exit(red(f"missing tool: {tool}"))
-    if not mojo_path():
-        sys.exit(red("missing tool: mojo (put it on PATH or set MOJO=/path/to/mojo)"))
     if args.scale < 1:
         sys.exit(red("--scale must be at least 1"))
     exes = build(args.day)

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="456" viewBox="0 0 760 456" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<rect width="760" height="456" rx="12" fill="#0d1117" stroke="#30363d"/>
+<text x="28" y="38" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="start">Day 2 (25× input)</text>
+<text x="28" y="60" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="start">100 runs · 10 warmup · goose -O2 --cc clang · mojo -O2</text>
+<text x="28" y="96" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">mean wall time</text>
+<text x="28" y="132" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="118" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="118" width="184.8" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="132" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">23.28 ms ★</text>
+<text x="732" y="132" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 457.98 µs</text>
+<text x="28" y="158" fill="#ff5f5f" font-size="13" font-weight="bold" text-anchor="start">mojo</text>
+<rect x="98" y="144" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="144" width="420.0" height="18" rx="4" fill="#ff5f5f"/>
+<text x="530" y="158" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">52.91 ms</text>
+<text x="732" y="158" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 1.72 ms</text>
+<text x="28" y="194" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">peak memory</text>
+<text x="28" y="230" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="216" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="216" width="45.7" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="230" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">1.38 MiB ★</text>
+<text x="28" y="256" fill="#ff5f5f" font-size="13" font-weight="bold" text-anchor="start">mojo</text>
+<rect x="98" y="242" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="242" width="420.0" height="18" rx="4" fill="#ff5f5f"/>
+<text x="530" y="256" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">12.62 MiB</text>
+<text x="28" y="292" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">binary size</text>
+<text x="28" y="328" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="314" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="314" width="420.0" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="328" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">91.98 KiB</text>
+<text x="28" y="354" fill="#ff5f5f" font-size="13" font-weight="bold" text-anchor="start">mojo</text>
+<rect x="98" y="340" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="340" width="311.5" height="18" rx="4" fill="#ff5f5f"/>
+<text x="530" y="354" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">68.21 KiB ★</text>
+<text x="28" y="406" font-size="13" fill="#c9d1d9" xml:space="preserve">fastest: <tspan fill="#af87ff" font-weight="bold">goose</tspan><tspan fill="#8b949e">  ·  mojo 2.27×</tspan></text>
+<text x="28" y="428" font-size="13" fill="#c9d1d9" xml:space="preserve">least memory: <tspan fill="#af87ff" font-weight="bold">goose</tspan><tspan fill="#8b949e">  ·  mojo 9.18×</tspan></text>
+</svg>

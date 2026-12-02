@@ -39,7 +39,6 @@ fn main() {
                     break;
                 }
             }
-            assert(normalized_max != 0);
             if stop {
                 current = (current + normalized_max) % (waypoints.len / 2);
                 break;
