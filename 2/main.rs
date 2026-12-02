@@ -10,7 +10,9 @@ fn main() {
     let mut distance: usize = 0;
 
     for &instruction in &program {
-        let (before, _) = WAYPOINTS[current..].split_once(instruction as char).unwrap();
+        let (before, _) = WAYPOINTS[current..]
+            .split_once(instruction as char)
+            .unwrap();
         current = (current + before.len()) % (WAYPOINTS.len() / 2);
         distance += before.len();
         if before.len() == 0 {
@@ -25,20 +27,15 @@ fn main() {
 
     while program.len() > 0 {
         let mut max = current + WAYPOINTS.len() / 2;
-        while max > current {
+        'outer: while max > current {
             let normalized_max = max - current;
-            let mut stop = false;
             for j in 0..program.len() {
                 if program[j] == WAYPOINTS.as_bytes()[max] {
                     program.swap_remove(j);
                     distance += normalized_max;
-                    stop = true;
-                    break;
+                    current = (current + normalized_max) % (WAYPOINTS.len() / 2);
+                    break 'outer;
                 }
-            }
-            if stop {
-                current = (current + normalized_max) % (WAYPOINTS.len() / 2);
-                break;
             }
             max -= 1;
         }
