@@ -303,7 +303,10 @@ def make_workdir(day, scale, tmp):
         return ROOT
     data = (ROOT / day / "input.txt").read_bytes()
     (Path(tmp) / day).mkdir()
-    (Path(tmp) / day / "input.txt").write_bytes(data * scale)
+    # join copies with a newline unless the file already ends with one,
+    # so the last line of one copy never merges with the first line of the next
+    sep = b"" if data.endswith(b"\n") else b"\n"
+    (Path(tmp) / day / "input.txt").write_bytes(sep.join([data] * scale))
     step(f"scaled input {scale}× {dim(f'{fmt_bytes(len(data))} → {fmt_bytes(len(data) * scale)}')}")
     return Path(tmp)
 

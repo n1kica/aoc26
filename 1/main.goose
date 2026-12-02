@@ -14,7 +14,7 @@ fn main() {
     }
 
     let scores = dictionary<u64, u64> {};
-    content[..^1].each_split("\n") {
+    content.each_split("\n") {
         let id = parse_uint(it);
         scores.update(id, 0) { it += 1; };
     }
