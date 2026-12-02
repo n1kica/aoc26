@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the Rust, Goose, Odin and Mojo solutions of a day (release builds, -O2).
+"""Benchmark the Rust, Goose, Odin and C solutions of a day (release builds, -O2).
 
 usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--scale N] [--readme]
 """
@@ -30,16 +30,7 @@ red = lambda s: c("31", s)
 cyan = lambda s: c("36", s)
 yellow = lambda s: c("33", s)
 COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s),
-          "odin": lambda s: c("38;5;39", s), "mojo": lambda s: c("38;5;203", s)}
-
-
-def mojo_path():
-    """mojo from $MOJO, PATH, or a pipx venv it was injected into."""
-    found = os.environ.get("MOJO") or shutil.which("mojo")
-    if found:
-        return found
-    venvs = sorted(Path.home().glob(".local/pipx/venvs/*/bin/mojo"))
-    return str(venvs[0]) if venvs else None
+          "odin": lambda s: c("38;5;39", s), "c": lambda s: c("38;5;250", s)}
 
 
 def visible_len(s):
@@ -80,23 +71,20 @@ def build(day):
                   "-o", str(BUILD / f"day{day}-goose")],
         "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
                  f"-out:{BUILD / f'day{day}-odin'}"],
-        "mojo": [mojo_path(), "build", f"{day}/main.mojo", "-O2",
-                 "-o", str(BUILD / f"day{day}-mojo")],
+        "c": ["clang", "-std=c11", "-O2", f"{day}/main.c", "-o", str(BUILD / f"day{day}-c")],
     }
-    srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "mojo": "mojo"}
+    srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "c": "c"}
     cmds = {n: cmd for n, cmd in cmds.items() if (ROOT / day / f"main.{srcs[n]}").exists()}
     if not cmds:
-        sys.exit(red(f"no solutions found in {day}/ (main.rs, main.goose, main.odin, main.mojo)"))
+        sys.exit(red(f"no solutions found in {day}/ (main.rs, main.goose, main.odin, main.c)"))
     missing = [n for n in srcs if n not in cmds]
     if missing:
         step(dim(f"skipping {', '.join(missing)} (no {day}/main.* file)"))
-    tools = {"rust": ["rustc"], "goose": ["goose", "clang"], "odin": ["odin"], "mojo": []}
+    tools = {"rust": ["rustc"], "goose": ["goose", "clang"], "odin": ["odin"], "c": ["clang"]}
     for name in cmds:
         for tool in tools[name]:
             if not shutil.which(tool):
                 sys.exit(red(f"missing tool: {tool}"))
-        if name == "mojo" and not cmds[name][0]:
-            sys.exit(red("missing tool: mojo (put it on PATH or set MOJO=/path/to/mojo)"))
     for name, cmd in cmds.items():
         step(f"building {COLORS[name](name)} {dim(' '.join(cmd))}")
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -233,9 +221,9 @@ def report(day, runs, warmup, exes, results, scale):
     return st, sizes
 
 
-HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "mojo": "#ff5f5f"}
+HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#bcbcbc"}
 FLAGS = {"rust": "rustc -C opt-level=2", "goose": "goose -O2 --cc clang",
-         "odin": "odin -o:speed", "mojo": "mojo -O2"}
+         "odin": "odin -o:speed", "c": "clang -O2"}
 
 
 def flags(names, sep=" · "):
