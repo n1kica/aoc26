@@ -2,6 +2,7 @@ package main
 
 import "core:fmt"
 import "core:os"
+import "core:slice"
 import "core:strings"
 
 WAYPOINTS := "roygbvroygbv"
@@ -16,9 +17,8 @@ main :: proc() {
 	current := 0
 	distance := 0
 
-	program := strings.builder_make()
-	strings.write_bytes(&program, content)
-	for instruction in program.buf {
+	program := slice.to_dynamic(content)
+	for instruction in program {
 		before := WAYPOINTS[current:][:strings.index_byte(WAYPOINTS[current:], instruction)]
 		current = (current + len(before)) % (len(WAYPOINTS) / 2)
 		distance += len(before)
@@ -32,22 +32,17 @@ main :: proc() {
 	current = 0
 	distance = 0
 
-	for strings.builder_len(program) > 0 {
+	for len(program) > 0 {
 		max := current + len(WAYPOINTS) / 2
-		for max > current {
+		outer: for max > current {
 			normalized_max := max - current
-			stop := false
-			outer: for instruction, j in program.buf {
+			for instruction, j in program {
 				if instruction == WAYPOINTS[max] {
-					unordered_remove(&program.buf, j)
+					unordered_remove(&program, j)
 					distance += normalized_max
-					stop = true
-					break
+					current = (current + normalized_max) % (len(WAYPOINTS) / 2)
+					break outer
 				}
-			}
-			if stop {
-				current = (current + normalized_max) % (len(WAYPOINTS) / 2)
-				break
 			}
 			max -= 1
 		}

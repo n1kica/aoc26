@@ -1,10 +1,10 @@
 package main
 
+import "core:bytes"
 import "core:fmt"
 import "core:os"
 import "core:slice"
 import "core:strconv"
-import "core:strings"
 
 Entry :: struct {
 	id:    u64,
@@ -19,9 +19,8 @@ main :: proc() {
 	}
 
 	scores := make(map[u64]u64)
-	text := string(content)
-	for line in strings.split_iterator(&text, "\n") {
-		id, _ := strconv.parse_u64(line, 10)
+	for line in bytes.split_iterator(&content, {'\n'}) {
+		id, _ := strconv.parse_u64(string(line), 10)
 		scores[id] += 1
 	}
 
