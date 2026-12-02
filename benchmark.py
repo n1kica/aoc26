@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Benchmark the Rust, Goose and Odin solutions of a day (release builds, -O2).
+"""Benchmark the Rust, Goose, Odin and Mojo solutions of a day (release builds, -O2).
 
-usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--readme]
+usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--scale N] [--readme]
 """
 import argparse
 import os
@@ -10,6 +10,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -29,7 +30,16 @@ red = lambda s: c("31", s)
 cyan = lambda s: c("36", s)
 yellow = lambda s: c("33", s)
 COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s),
-          "odin": lambda s: c("38;5;39", s)}
+          "odin": lambda s: c("38;5;39", s), "mojo": lambda s: c("38;5;203", s)}
+
+
+def mojo_path():
+    """mojo from $MOJO, PATH, or a pipx venv it was injected into."""
+    found = os.environ.get("MOJO") or shutil.which("mojo")
+    if found:
+        return found
+    venvs = sorted(Path.home().glob(".local/pipx/venvs/*/bin/mojo"))
+    return str(venvs[0]) if venvs else None
 
 
 def visible_len(s):
@@ -70,6 +80,8 @@ def build(day):
                   "-o", str(BUILD / f"day{day}-goose")],
         "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
                  f"-out:{BUILD / f'day{day}-odin'}"],
+        "mojo": [mojo_path(), "build", f"{day}/main.mojo", "-O2",
+                 "-o", str(BUILD / f"day{day}-mojo")],
     }
     for name, cmd in cmds.items():
         step(f"building {COLORS[name](name)} {dim(' '.join(cmd))}")
@@ -80,7 +92,7 @@ def build(day):
 
 
 def run_once(exe, devnull):
-    """Spawn exe in ROOT, return (wall_ns, user_s, sys_s, peak_rss_bytes, exit_code)."""
+    """Spawn exe in the cwd, return (wall_ns, user_s, sys_s, peak_rss_bytes, exit_code)."""
     t0 = time.perf_counter_ns()
     pid = os.posix_spawn(str(exe), [str(exe)], os.environ,
                          file_actions=[(os.POSIX_SPAWN_DUP2, devnull, 1),
@@ -91,8 +103,8 @@ def run_once(exe, devnull):
     return wall, ru.ru_utime, ru.ru_stime, rss, os.waitstatus_to_exitcode(status)
 
 
-def bench(exes, runs, warmup):
-    os.chdir(ROOT)
+def bench(exes, runs, warmup, workdir):
+    os.chdir(workdir)
     devnull = os.open(os.devnull, os.O_WRONLY)
     results = {}
     for name, exe in exes.items():
@@ -109,7 +121,7 @@ def bench(exes, runs, warmup):
         print()
         codes = {s[4] for s in samples}
         if codes != {0}:
-            print(yellow(f"  ⚠ {name} exited with codes {sorted(codes)}"))
+            sys.exit(red(f"✗ {name} exited with codes {sorted(codes)} during benchmark, aborting"))
         results[name] = samples
     os.close(devnull)
     return results
@@ -145,11 +157,11 @@ def box(title, rows, widths):
     print("╰" + "─" * (total - 2) + "╯")
 
 
-def report(day, runs, warmup, exes, results):
+def report(day, runs, warmup, exes, results, scale):
     st = {n: stats(s) for n, s in results.items()}
     names = list(st)
     print()
-    print(bold(f"  Day {day}") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  rustc -C opt-level=2  ·  goose -O2 --cc clang  ·  odin -o:speed"))
+    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale}× input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  rustc -C opt-level=2  ·  goose -O2 --cc clang  ·  odin -o:speed  ·  mojo -O2"))
     print()
 
     def better(metric, n, lower=True):
@@ -205,7 +217,7 @@ def report(day, runs, warmup, exes, results):
     return st, sizes
 
 
-def update_readme(day, st, sizes):
+def update_readme(day, st, sizes, scale):
     readme = ROOT / "README.md"
     names = list(st)
     rows = [
@@ -221,9 +233,10 @@ def update_readme(day, st, sizes):
     for label, vals in rows:
         body += [line("├", "┼", "┤"), row(label, vals)]
     body.append(line("└", "┴", "┘"))
-    table = f"### Day {day}\n\n```text\n" + "\n".join(body) + "\n```"
+    heading = f"Day {day}" + (f" ({scale}× input)" if scale > 1 else "")
+    table = f"### {heading}\n\n```text\n" + "\n".join(body) + "\n```"
     text = readme.read_text()
-    m = re.search(rf"^### Day {re.escape(str(day))}\n\n```text\n.*?^```$", text, re.S | re.M)
+    m = re.search(rf"^### {re.escape(heading)}\n\n```text\n.*?^```$", text, re.S | re.M)
     if m:
         text = text[:m.start()] + table + text[m.end():]
     else:
@@ -232,15 +245,34 @@ def update_readme(day, st, sizes):
     step(f"updated {bold('README.md')} {green('✓')}")
 
 
-def check_outputs(exes):
-    outs = {n: subprocess.run([str(e)], cwd=ROOT, capture_output=True, text=True).stdout
+def make_workdir(day, scale, tmp):
+    """ROOT itself, or a temp dir holding {day}/input.txt repeated `scale` times."""
+    if scale == 1:
+        return ROOT
+    data = (ROOT / day / "input.txt").read_bytes()
+    (Path(tmp) / day).mkdir()
+    (Path(tmp) / day / "input.txt").write_bytes(data * scale)
+    step(f"scaled input {scale}× {dim(f'{fmt_bytes(len(data))} → {fmt_bytes(len(data) * scale)}')}")
+    return Path(tmp)
+
+
+def check_outputs(exes, workdir):
+    runs = {n: subprocess.run([str(e)], cwd=workdir, capture_output=True, text=True)
             for n, e in exes.items()}
+    crashed = {n: r for n, r in runs.items() if r.returncode}
+    if crashed:
+        step(red("program crashed ✗"))
+        for n, r in crashed.items():
+            print(f"  {COLORS[n](n)} exited with code {r.returncode}:\n{r.stdout}{r.stderr}")
+        sys.exit(1)
+    outs = {n: r.stdout for n, r in runs.items()}
     if len(set(outs.values())) == 1:
         step(f"outputs match {green('✓')} {dim(next(iter(outs.values())).strip().replace(chr(10), ' · '))}")
     else:
         step(red("outputs differ ✗"))
         for n, o in outs.items():
             print(f"  {COLORS[n](n)}:\n{o}")
+        sys.exit(1)
 
 
 def main():
@@ -248,18 +280,27 @@ def main():
     p.add_argument("day", nargs="?", default="1")
     p.add_argument("-n", "--runs", type=int, default=100)
     p.add_argument("-w", "--warmup", type=int, default=10)
+    p.add_argument("-s", "--scale", type=int, default=1,
+                   help="benchmark on input.txt repeated N times (temp copy; input.txt is untouched)")
     p.add_argument("--readme", action="store_true", help="write the results table into README.md")
     args = p.parse_args()
     for tool in ("rustc", "goose", "clang", "odin"):
         if not shutil.which(tool):
             sys.exit(red(f"missing tool: {tool}"))
+    if not mojo_path():
+        sys.exit(red("missing tool: mojo (put it on PATH or set MOJO=/path/to/mojo)"))
+    if args.scale < 1:
+        sys.exit(red("--scale must be at least 1"))
     exes = build(args.day)
-    check_outputs(exes)
-    step(f"warming up ({args.warmup}×) and benchmarking ({args.runs}×)")
-    results = bench(exes, args.runs, args.warmup)
-    st, sizes = report(args.day, args.runs, args.warmup, exes, results)
+    with tempfile.TemporaryDirectory(prefix="aoc-bench-") as tmp:
+        workdir = make_workdir(args.day, args.scale, tmp)
+        check_outputs(exes, workdir)
+        step(f"warming up ({args.warmup}×) and benchmarking ({args.runs}×)")
+        results = bench(exes, args.runs, args.warmup, workdir)
+        os.chdir(ROOT)
+    st, sizes = report(args.day, args.runs, args.warmup, exes, results, args.scale)
     if args.readme:
-        update_readme(args.day, st, sizes)
+        update_readme(args.day, st, sizes, args.scale)
 
 
 if __name__ == "__main__":
