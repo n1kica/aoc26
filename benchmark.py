@@ -30,7 +30,7 @@ red = lambda s: c("31", s)
 cyan = lambda s: c("36", s)
 yellow = lambda s: c("33", s)
 COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s),
-          "odin": lambda s: c("38;5;39", s), "c": lambda s: c("38;5;250", s),
+          "odin": lambda s: c("38;5;39", s), "c": lambda s: c("38;5;69", s),
           "zig": lambda s: c("38;5;214", s)}
 
 
@@ -224,7 +224,7 @@ def report(day, runs, warmup, exes, results, scale):
     return st, sizes
 
 
-HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#bcbcbc", "zig": "#f7a41d"}
+HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#5f87ff", "zig": "#f7a41d"}
 FLAGS = {"rust": "rustc -C opt-level=2", "goose": "goose -O2 --cc clang",
          "odin": "odin -o:speed", "c": "clang -O2", "zig": "zig -OReleaseFast"}
 
