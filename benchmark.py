@@ -161,7 +161,7 @@ def report(day, runs, warmup, exes, results, scale):
     st = {n: stats(s) for n, s in results.items()}
     names = list(st)
     print()
-    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale}× input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  rustc -C opt-level=2  ·  goose -O2 --cc clang  ·  odin -o:speed  ·  mojo -O2"))
+    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale}× input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  " + FLAGS.replace(" · ", "  ·  ")))
     print()
 
     def better(metric, n, lower=True):
@@ -217,32 +217,84 @@ def report(day, runs, warmup, exes, results, scale):
     return st, sizes
 
 
-def update_readme(day, st, sizes, scale):
-    readme = ROOT / "README.md"
+HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "mojo": "#ff5f5f"}
+FLAGS = "rustc -C opt-level=2 · goose -O2 --cc clang · odin -o:speed · mojo -O2"
+
+
+def esc(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def render_svg(title, runs, warmup, st, sizes):
+    """Terminal-style SVG: one bar chart per metric, best value in green."""
     names = list(st)
-    rows = [
-        ("mean time", [fmt_time(st[n]["mean"]) for n in names]),
-        ("peak memory", [fmt_bytes(st[n]["rss_peak"]) for n in names]),
-        ("binary size", [fmt_bytes(sizes[n]) for n in names]),
+    metrics = [
+        ("mean wall time", {n: st[n]["mean"] for n in names}, fmt_time,
+         {n: f"± {fmt_time(st[n]['stdev'])}" for n in names}),
+        ("peak memory", {n: st[n]["rss_peak"] for n in names}, fmt_bytes, {}),
+        ("binary size", {n: sizes[n] for n in names}, fmt_bytes, {}),
     ]
-    w0 = max(len(label) for label, _ in rows)
-    ws = [max(len(n), *(len(vals[i]) for _, vals in rows)) for i, n in enumerate(names)]
-    line = lambda l, m, r: l + "─" * (w0 + 2) + "".join(m + "─" * (w + 2) for w in ws) + r
-    row = lambda label, vals: f"│ {label:<{w0}} " + "".join(f"│ {v:<{w}} " for v, w in zip(vals, ws)) + "│"
-    body = [line("┌", "┬", "┐"), row("", names)]
-    for label, vals in rows:
-        body += [line("├", "┼", "┤"), row(label, vals)]
-    body.append(line("└", "┴", "┘"))
+    W, pad_x, label_w, bar_w, row_h = 760, 28, 70, 420, 26
+    font = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    out, y = [], 0
+
+    def text(x, y, s, fill="#c9d1d9", size=13, weight="normal", anchor="start"):
+        out.append(f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}" font-weight="{weight}" '
+                   f'text-anchor="{anchor}">{esc(s)}</text>')
+
+    y += 38
+    text(pad_x, y, title, fill="#ffffff", size=18, weight="bold")
+    y += 22
+    text(pad_x, y, f"{runs} runs · {warmup} warmup · {FLAGS}", fill="#8b949e", size=11)
+    for name, vals, fmt, extra in metrics:
+        y += 36
+        text(pad_x, y, name, fill="#ffffff", size=14, weight="bold")
+        top, best = max(vals.values()), min(vals.values())
+        y += 10
+        for n in names:
+            y += row_h
+            w = max(2, bar_w * vals[n] / top) if top else 2
+            text(pad_x, y, n, fill=HEX[n], weight="bold")
+            out.append(f'<rect x="{pad_x + label_w}" y="{y - 14}" width="{bar_w}" height="18" rx="4" fill="#21262d"/>')
+            out.append(f'<rect x="{pad_x + label_w}" y="{y - 14}" width="{w:.1f}" height="18" rx="4" fill="{HEX[n]}"/>')
+            vx = pad_x + label_w + bar_w + 12
+            win = vals[n] == best
+            text(vx, y, fmt(vals[n]) + (" ★" if win else ""), fill="#3fb950" if win else "#c9d1d9",
+                 weight="bold" if win else "normal")
+            if n in extra:
+                text(W - pad_x, y, extra[n], fill="#8b949e", size=11, anchor="end")
+    y += 30
+    for label, metric in (("fastest", "mean"), ("least memory", "rss_peak")):
+        order = sorted(names, key=lambda n: st[n][metric])
+        rest = "  ".join(f"{n} {st[n][metric] / st[order[0]][metric]:.2f}×" for n in order[1:])
+        y += 22
+        out.append(f'<text x="{pad_x}" y="{y}" font-size="13" fill="#c9d1d9" xml:space="preserve">{esc(label)}: '
+                   f'<tspan fill="{HEX[order[0]]}" font-weight="bold">{esc(order[0])}</tspan>'
+                   f'<tspan fill="#8b949e">  ·  {esc(rest)}</tspan></text>')
+    H = y + 28
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+            f'font-family="{font}">\n'
+            f'<rect width="{W}" height="{H}" rx="12" fill="#0d1117" stroke="#30363d"/>\n'
+            + "\n".join(out) + "\n</svg>\n")
+
+
+def update_readme(day, st, sizes, scale, runs, warmup):
+    readme = ROOT / "README.md"
     heading = f"Day {day}" + (f" ({scale}× input)" if scale > 1 else "")
-    table = f"### {heading}\n\n```text\n" + "\n".join(body) + "\n```"
+    svg = Path("charts") / (f"day{day}" + (f"-x{scale}" if scale > 1 else "") + ".svg")
+    (ROOT / svg).parent.mkdir(exist_ok=True)
+    (ROOT / svg).write_text(render_svg(heading, runs, warmup, st, sizes))
+    section = f"### {heading}\n\n![{heading} benchmark]({svg.as_posix()})"
     text = readme.read_text()
-    m = re.search(rf"^### {re.escape(heading)}\n\n```text\n.*?^```$", text, re.S | re.M)
+    # replace this heading's chart (or an old text table) in place, else append
+    m = re.search(rf"^### {re.escape(heading)}\n\n(?:```text\n.*?^```|!\[[^\n]*\]\([^\n]*\))$",
+                  text, re.S | re.M)
     if m:
-        text = text[:m.start()] + table + text[m.end():]
+        text = text[:m.start()] + section + text[m.end():]
     else:
-        text = text.rstrip("\n") + "\n\n" + table + "\n"
+        text = text.rstrip("\n") + "\n\n" + section + "\n"
     readme.write_text(text)
-    step(f"updated {bold('README.md')} {green('✓')}")
+    step(f"updated {bold('README.md')} + {bold(svg.as_posix())} {green('✓')}")
 
 
 def make_workdir(day, scale, tmp):
@@ -300,7 +352,7 @@ def main():
         os.chdir(ROOT)
     st, sizes = report(args.day, args.runs, args.warmup, exes, results, args.scale)
     if args.readme:
-        update_readme(args.day, st, sizes, args.scale)
+        update_readme(args.day, st, sizes, args.scale, args.runs, args.warmup)
 
 
 if __name__ == "__main__":
