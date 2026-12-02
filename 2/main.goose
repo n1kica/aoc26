@@ -40,7 +40,7 @@ fn main() {
                     break;
                 }
             }
-            max--;
+            max -= 1;
         }
     }
 

@@ -1,5 +1,4 @@
 import os;
-import dictionary;
 
 struct Entry {
     id:    u64,
@@ -13,16 +12,21 @@ fn main() {
         exit(67);
     }
 
-    let scores = dictionary<u64, u64> {};
+    var entries: Entry[1000] = [Entry { .. }; 1000];
     content.each_split("\n") {
         let id = parse_uint(it);
-        scores.update(id, 0) { it += 1; };
+        entries[id].id = id;
+        entries[id].count += 1;
     }
 
-    let entries: Entry[>..] = [];
-    scores.each() { id, count => entries.push(Entry { id, count }) }
     entries.sort() { a, b => a.count > b.count };
 
     print("part 1: ", entries[0].id * entries[1].id * entries[2].id);
-    print("part 2: ", entries[entries.len - 1].id * entries[entries.len - 2].id * entries[entries.len - 3].id);
+
+    var i = entries.len - 1;
+    while entries[i].count == 0 {
+        i -= 1;
+    }
+
+    print("part 2: ", entries[i].id * entries[i - 1].id * entries[i - 2].id);
 }

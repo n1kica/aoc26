@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the Rust, Goose, Odin and C solutions of a day (release builds, -O2).
+"""Benchmark the Rust, Goose, Odin, C and Zig solutions of a day (release builds, -O2).
 
 usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--scale N] [--readme]
 """
@@ -30,7 +30,8 @@ red = lambda s: c("31", s)
 cyan = lambda s: c("36", s)
 yellow = lambda s: c("33", s)
 COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s),
-          "odin": lambda s: c("38;5;39", s), "c": lambda s: c("38;5;250", s)}
+          "odin": lambda s: c("38;5;39", s), "c": lambda s: c("38;5;250", s),
+          "zig": lambda s: c("38;5;214", s)}
 
 
 def visible_len(s):
@@ -72,15 +73,17 @@ def build(day):
         "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
                  f"-out:{BUILD / f'day{day}-odin'}"],
         "c": ["clang", "-std=c11", "-O2", f"{day}/main.c", "-o", str(BUILD / f"day{day}-c")],
+        "zig": ["zig", "build-exe", f"{day}/main.zig", "-OReleaseFast", "-fstrip",
+                f"-femit-bin={BUILD / f'day{day}-zig'}"],
     }
-    srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "c": "c"}
+    srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "c": "c", "zig": "zig"}
     cmds = {n: cmd for n, cmd in cmds.items() if (ROOT / day / f"main.{srcs[n]}").exists()}
     if not cmds:
-        sys.exit(red(f"no solutions found in {day}/ (main.rs, main.goose, main.odin, main.c)"))
+        sys.exit(red(f"no solutions found in {day}/ (main.rs, main.goose, main.odin, main.c, main.zig)"))
     missing = [n for n in srcs if n not in cmds]
     if missing:
         step(dim(f"skipping {', '.join(missing)} (no {day}/main.* file)"))
-    tools = {"rust": ["rustc"], "goose": ["goose", "clang"], "odin": ["odin"], "c": ["clang"]}
+    tools = {"rust": ["rustc"], "goose": ["goose", "clang"], "odin": ["odin"], "c": ["clang"], "zig": ["zig"]}
     for name in cmds:
         for tool in tools[name]:
             if not shutil.which(tool):
@@ -221,9 +224,9 @@ def report(day, runs, warmup, exes, results, scale):
     return st, sizes
 
 
-HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#bcbcbc"}
+HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#bcbcbc", "zig": "#f7a41d"}
 FLAGS = {"rust": "rustc -C opt-level=2", "goose": "goose -O2 --cc clang",
-         "odin": "odin -o:speed", "c": "clang -O2"}
+         "odin": "odin -o:speed", "c": "clang -O2", "zig": "zig -OReleaseFast"}
 
 
 def flags(names, sep=" · "):
@@ -329,7 +332,7 @@ def check_outputs(exes, workdir):
         for n, r in crashed.items():
             print(f"  {COLORS[n](n)} exited with code {r.returncode}:\n{r.stdout}{r.stderr}")
         sys.exit(1)
-    outs = {n: r.stdout for n, r in runs.items()}
+    outs = {n: r.stdout + r.stderr for n, r in runs.items()}
     if len(set(outs.values())) == 1:
         step(f"outputs match {green('✓')} {dim(next(iter(outs.values())).strip().replace(chr(10), ' · '))}")
     else:
