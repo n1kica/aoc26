@@ -2,7 +2,8 @@ import os;
 import dictionary;
 
 struct Entry {
-    id: u64, count: u64,
+    id: u64, 
+    count: u64,
 }
 
 fn main() {
@@ -20,12 +21,7 @@ fn main() {
     }
 
     let entries: Entry[>..] = [];
-    scores.each() {
-        id, count => {
-            entries.push(Entry { id, count });
-        }
-    }
-
+    scores.each() { id, count => entries.push(Entry { id, count }) }
     entries.sort() { a, b => a.count > b.count };
 
     print("part 1: ", entries[0].id * entries[1].id * entries[2].id);
