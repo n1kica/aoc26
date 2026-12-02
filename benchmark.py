@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the Rust and Goose solutions of a day (release builds, -O2).
+"""Benchmark the Rust, Goose and Odin solutions of a day (release builds, -O2).
 
 usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--readme]
 """
@@ -28,7 +28,8 @@ green = lambda s: c("32", s)
 red = lambda s: c("31", s)
 cyan = lambda s: c("36", s)
 yellow = lambda s: c("33", s)
-COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s)}
+COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s),
+          "odin": lambda s: c("38;5;39", s)}
 
 
 def visible_len(s):
@@ -61,20 +62,21 @@ def step(msg):
 
 def build(day):
     BUILD.mkdir(exist_ok=True)
-    rust_exe, goose_exe = BUILD / f"day{day}-rust", BUILD / f"day{day}-goose"
     cmds = {
         "rust": ["rustc", "--edition", "2021", "-C", "opt-level=2", "-C", "debuginfo=0",
                  "-C", "debug-assertions=off", "-C", "overflow-checks=off",
-                 "-o", str(rust_exe), f"{day}/main.rs"],
+                 "-o", str(BUILD / f"day{day}-rust"), f"{day}/main.rs"],
         "goose": ["goose", "build", f"{day}/main.goose", "-O2", "--cc", "clang",
-                  "-o", str(goose_exe)],
+                  "-o", str(BUILD / f"day{day}-goose")],
+        "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
+                 f"-out:{BUILD / f'day{day}-odin'}"],
     }
     for name, cmd in cmds.items():
         step(f"building {COLORS[name](name)} {dim(' '.join(cmd))}")
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         if r.returncode:
             sys.exit(red(f"build failed for {name}:\n{r.stdout}{r.stderr}"))
-    return {"rust": rust_exe, "goose": goose_exe}
+    return {name: BUILD / f"day{day}-{name}" for name in cmds}
 
 
 def run_once(exe, devnull):
@@ -147,7 +149,7 @@ def report(day, runs, warmup, exes, results):
     st = {n: stats(s) for n, s in results.items()}
     names = list(st)
     print()
-    print(bold(f"  Day {day}") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  rustc -C opt-level=2  vs  goose -O2 --cc clang"))
+    print(bold(f"  Day {day}") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  rustc -C opt-level=2  ·  goose -O2 --cc clang  ·  odin -o:speed"))
     print()
 
     def better(metric, n, lower=True):
@@ -189,12 +191,16 @@ def report(day, runs, warmup, exes, results):
         print()
 
     # verdict
-    a, b = sorted(names, key=lambda n: st[n]["mean"])
-    speed = st[b]["mean"] / st[a]["mean"]
-    print(f"  {bold('⚡')} {COLORS[a](bold(a))} is {bold(f'{speed:.2f}×')} faster than {COLORS[b](b)}")
-    m, n2 = sorted(names, key=lambda n: st[n]["rss_peak"])
-    mem = st[n2]["rss_peak"] / st[m]["rss_peak"]
-    print(f"  {bold('🧠')} {COLORS[m](bold(m))} uses {bold(f'{mem:.2f}×')} less peak memory than {COLORS[n2](n2)}")
+    def ranking(metric):
+        order = sorted(names, key=lambda n: st[n][metric])
+        best = st[order[0]][metric]
+        vs = ", ".join(f"{COLORS[n](n)} {bold(f'{st[n][metric] / best:.2f}×')}" for n in order[1:])
+        return order[0], vs
+
+    best, vs = ranking("mean")
+    print(f"  {bold('⚡')} {COLORS[best](bold(best))} is fastest  {dim('·')}  slower by: {vs}")
+    best, vs = ranking("rss_peak")
+    print(f"  {bold('🧠')} {COLORS[best](bold(best))} uses least peak memory  {dim('·')}  more by: {vs}")
     print()
     return st, sizes
 
@@ -244,7 +250,7 @@ def main():
     p.add_argument("-w", "--warmup", type=int, default=10)
     p.add_argument("--readme", action="store_true", help="write the results table into README.md")
     args = p.parse_args()
-    for tool in ("rustc", "goose", "clang"):
+    for tool in ("rustc", "goose", "clang", "odin"):
         if not shutil.which(tool):
             sys.exit(red(f"missing tool: {tool}"))
     exes = build(args.day)
