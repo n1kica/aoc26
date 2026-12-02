@@ -1,7 +1,7 @@
 const WAYPOINTS: &str = "roygbvroygbv";
 
 fn main() {
-    let Ok(mut program) = std::fs::read_to_string("2/input.txt") else {
+    let Ok(mut program) = std::fs::read("2/input.txt") else {
         println!("File could not be read!");
         std::process::exit(67);
     };
@@ -9,8 +9,8 @@ fn main() {
     let mut current: usize = 0;
     let mut distance: usize = 0;
 
-    for instruction in program.chars() {
-        let (before, _) = WAYPOINTS[current..].split_once(instruction).unwrap();
+    for &instruction in &program {
+        let (before, _) = WAYPOINTS[current..].split_once(instruction as char).unwrap();
         current = (current + before.len()) % (WAYPOINTS.len() / 2);
         distance += before.len();
         if before.len() == 0 {
@@ -29,8 +29,8 @@ fn main() {
             let normalized_max = max - current;
             let mut stop = false;
             for j in 0..program.len() {
-                if program.as_bytes()[j] == WAYPOINTS.as_bytes()[max] {
-                    program.remove(j);
+                if program[j] == WAYPOINTS.as_bytes()[max] {
+                    program.swap_remove(j);
                     distance += normalized_max;
                     stop = true;
                     break;

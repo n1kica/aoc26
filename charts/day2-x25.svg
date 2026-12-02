@@ -1,36 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="456" viewBox="0 0 760 456" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
-<rect width="760" height="456" rx="12" fill="#0d1117" stroke="#30363d"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="534" viewBox="0 0 760 534" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<rect width="760" height="534" rx="12" fill="#0d1117" stroke="#30363d"/>
 <text x="28" y="38" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="start">Day 2 (25× input)</text>
-<text x="28" y="60" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="start">100 runs · 10 warmup · rustc -C opt-level=2 · goose -O2 --cc clang</text>
+<text x="28" y="60" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="start">100 runs · 10 warmup · rustc -C opt-level=2 · goose -O2 --cc clang · odin -o:speed</text>
 <text x="28" y="96" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">mean wall time</text>
 <text x="28" y="132" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
 <rect x="98" y="118" width="420" height="18" rx="4" fill="#21262d"/>
-<rect x="98" y="118" width="420.0" height="18" rx="4" fill="#ff8700"/>
-<text x="530" y="132" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">33.21 ms</text>
-<text x="732" y="132" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 2.16 ms</text>
+<rect x="98" y="118" width="406.8" height="18" rx="4" fill="#ff8700"/>
+<text x="530" y="132" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">30.98 ms</text>
+<text x="732" y="132" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 4.34 ms</text>
 <text x="28" y="158" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
 <rect x="98" y="144" width="420" height="18" rx="4" fill="#21262d"/>
-<rect x="98" y="144" width="293.4" height="18" rx="4" fill="#af87ff"/>
-<text x="530" y="158" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">23.20 ms ★</text>
-<text x="732" y="158" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 123.32 µs</text>
-<text x="28" y="194" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">peak memory</text>
-<text x="28" y="230" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
-<rect x="98" y="216" width="420" height="18" rx="4" fill="#21262d"/>
-<rect x="98" y="216" width="420.0" height="18" rx="4" fill="#ff8700"/>
-<text x="530" y="230" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">1.42 MiB</text>
-<text x="28" y="256" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="144" width="307.8" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="158" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">23.44 ms ★</text>
+<text x="732" y="158" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 199.74 µs</text>
+<text x="28" y="184" fill="#00afff" font-size="13" font-weight="bold" text-anchor="start">odin</text>
+<rect x="98" y="170" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="170" width="420.0" height="18" rx="4" fill="#00afff"/>
+<text x="530" y="184" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">31.99 ms</text>
+<text x="732" y="184" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 3.24 ms</text>
+<text x="28" y="220" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">peak memory</text>
+<text x="28" y="256" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
 <rect x="98" y="242" width="420" height="18" rx="4" fill="#21262d"/>
-<rect x="98" y="242" width="406.2" height="18" rx="4" fill="#af87ff"/>
-<text x="530" y="256" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">1.38 MiB ★</text>
-<text x="28" y="292" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">binary size</text>
-<text x="28" y="328" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
-<rect x="98" y="314" width="420" height="18" rx="4" fill="#21262d"/>
-<rect x="98" y="314" width="420.0" height="18" rx="4" fill="#ff8700"/>
-<text x="530" y="328" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">459.84 KiB</text>
-<text x="28" y="354" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
-<rect x="98" y="340" width="420" height="18" rx="4" fill="#21262d"/>
-<rect x="98" y="340" width="84.0" height="18" rx="4" fill="#af87ff"/>
-<text x="530" y="354" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">91.99 KiB ★</text>
-<text x="28" y="406" font-size="13" fill="#c9d1d9" xml:space="preserve">fastest: <tspan fill="#af87ff" font-weight="bold">goose</tspan><tspan fill="#8b949e">  ·  rust 1.43×</tspan></text>
-<text x="28" y="428" font-size="13" fill="#c9d1d9" xml:space="preserve">least memory: <tspan fill="#af87ff" font-weight="bold">goose</tspan><tspan fill="#8b949e">  ·  rust 1.03×</tspan></text>
+<rect x="98" y="242" width="411.0" height="18" rx="4" fill="#ff8700"/>
+<text x="530" y="256" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">1.42 MiB</text>
+<text x="28" y="282" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="268" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="268" width="397.4" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="282" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">1.38 MiB ★</text>
+<text x="28" y="308" fill="#00afff" font-size="13" font-weight="bold" text-anchor="start">odin</text>
+<rect x="98" y="294" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="294" width="420.0" height="18" rx="4" fill="#00afff"/>
+<text x="530" y="308" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">1.45 MiB</text>
+<text x="28" y="344" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">binary size</text>
+<text x="28" y="380" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
+<rect x="98" y="366" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="366" width="420.0" height="18" rx="4" fill="#ff8700"/>
+<text x="530" y="380" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">459.41 KiB</text>
+<text x="28" y="406" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="392" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="392" width="84.1" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="406" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">91.99 KiB ★</text>
+<text x="28" y="432" fill="#00afff" font-size="13" font-weight="bold" text-anchor="start">odin</text>
+<rect x="98" y="418" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="418" width="170.4" height="18" rx="4" fill="#00afff"/>
+<text x="530" y="432" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">186.37 KiB</text>
+<text x="28" y="484" font-size="13" fill="#c9d1d9" xml:space="preserve">fastest: <tspan fill="#af87ff" font-weight="bold">goose</tspan><tspan fill="#8b949e">  ·  rust 1.32×  odin 1.36×</tspan></text>
+<text x="28" y="506" font-size="13" fill="#c9d1d9" xml:space="preserve">least memory: <tspan fill="#af87ff" font-weight="bold">goose</tspan><tspan fill="#8b949e">  ·  rust 1.03×  odin 1.06×</tspan></text>
 </svg>
