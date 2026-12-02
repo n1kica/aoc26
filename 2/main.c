@@ -1,4 +1,5 @@
-#include "../lib/base.c"
+#include "../lib/lib.c"
+#include <assert.h>
 
 #define WAYPOINTS s("roygbvroygbv")
 

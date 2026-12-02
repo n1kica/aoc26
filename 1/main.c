@@ -1,4 +1,4 @@
-#include "../lib/base.c"
+#include "../lib/lib.c"
 
 typedef struct {
   int id, count;
@@ -18,8 +18,8 @@ i32 main() {
   String line;
   Entry entries[1000] = {0};
 
-  while ((line = string_chop_line(&content)).size > 0) {
-    int id = parse_uint(line);
+  while ((line = string_chop_until(&content, '\n')).size > 0) {
+    u64 id = parse_uint(line);
     entries[id].id = id;
     entries[id].count += 1;
   }

@@ -1,6 +1,5 @@
-#include <stdio.h>
 #include <stdint.h>
-#include <stdlib.h>
+#include <stdio.h>
 
 #define ArraySize(arr) sizeof(arr) / sizeof(arr[0])
 
@@ -53,10 +52,10 @@ String read_file_string(const char *path) {
   return s;
 }
 
-String string_chop_line(String *s) {
+String string_chop_until(String *s, u8 c) {
   String line = {s->ptr, 0};
 
-  while (line.size < s->size && s->ptr[line.size] != '\n') {
+  while (line.size < s->size && s->ptr[line.size] != c) {
     line.size++;
   }
 
@@ -67,6 +66,13 @@ String string_chop_line(String *s) {
   s->size -= advance;
 
   return line;
+}
+
+String string_skip(String *s, u64 length) {
+  String new = {s->ptr, length};
+  s->size -= length;
+  s->ptr += length;
+  return new;
 }
 
 u64 parse_uint(String s) {
