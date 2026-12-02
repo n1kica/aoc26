@@ -14,13 +14,10 @@ i32 main() {
   u64 distance = 0;
 
   for (u64 i = 0; i < program.size; i++) {
-    u64 before = 0;
-    while (WAYPOINTS.ptr[current + before] != program.ptr[i]) {
-      before++;
-    }
-    current = (current + before) % (WAYPOINTS.size / 2);
-    distance += before;
-    if (before == 0) {
+    i64 pos = string_find_needle(WAYPOINTS, current, program.ptr[i]);
+    current = (current + pos) % (WAYPOINTS.size / 2);
+    distance += pos;
+    if (pos == 0) {
       distance += WAYPOINTS.size / 2;
     }
   }

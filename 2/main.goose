@@ -13,10 +13,10 @@ fn main() {
     var distance = 0;
 
     for instruction in program {
-        let before, after, found = split_once(WAYPOINTS[current..], instruction);
-        current = (current + before.len) % (WAYPOINTS.len / 2);
-        distance += before.len;
-        if (before.len == 0) {
+        let pos = position(WAYPOINTS[current..], instruction);
+        current = (current + pos) % (WAYPOINTS.len / 2);
+        distance += pos;
+        if (pos == 0) {
             distance += WAYPOINTS.len / 2;
         }
     }

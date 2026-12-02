@@ -69,13 +69,15 @@ String string_chop_until(String *s, u8 c) {
   return line;
 }
 
-String string_skip(String *s, u64 length) {
-  String new = {s->ptr, length};
-  s->size -= length;
-  s->ptr += length;
-  return new;
-}
+i64 string_find_needle(String s, u64 start_pos, u8 needle) {
+  u64 i = 0;
+  while (start_pos + i < s.size) {
+    if (s.ptr[start_pos + i] == needle) return i;
+    i++;
+  }
 
+  return -1;
+}
 u64 parse_uint(String s) {
   u64 n = 0;
   for (u64 i = 0; i < s.size; i++) {
