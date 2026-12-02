@@ -241,7 +241,6 @@ def render_svg(title, runs, warmup, st, sizes):
         ("mean wall time", {n: st[n]["mean"] for n in names}, fmt_time,
          {n: f"± {fmt_time(st[n]['stdev'])}" for n in names}),
         ("peak memory", {n: st[n]["rss_peak"] for n in names}, fmt_bytes, {}),
-        ("binary size", {n: sizes[n] for n in names}, fmt_bytes, {}),
     ]
     W, pad_x, label_w, bar_w, row_h = 760, 28, 70, 420, 26
     font = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
