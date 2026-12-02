@@ -24,5 +24,10 @@ fn main() {
     entries.sort_by(|a, b| b.count.cmp(&a.count));
 
     println!("part 1: {}", entries[0].id * entries[1].id * entries[2].id);
-    println!("part 2: {}", entries[entries.len() - 1].id * entries[entries.len() - 2].id * entries[entries.len() - 3].id);
+    println!(
+        "part 2: {}",
+        entries[entries.len() - 1].id
+            * entries[entries.len() - 2].id
+            * entries[entries.len() - 3].id
+    );
 }

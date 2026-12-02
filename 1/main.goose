@@ -2,13 +2,12 @@ import os;
 import dictionary;
 
 struct Entry {
-    id: u64, 
+    id:    u64,
     count: u64,
 }
 
 fn main() {
     let content: u8[>..] = [];
-
     guard read_file("1/input.txt", content) else {
         print("File could not be read!");
         exit(67);
