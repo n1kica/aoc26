@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Benchmark the Rust and Goose solutions of a day (release builds, -O2).
+
+usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--readme]
+"""
+import argparse
+import os
+import re
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+BUILD = ROOT / ".bench"
+TTY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def c(code, s):
+    return f"\033[{code}m{s}\033[0m" if TTY else str(s)
+
+
+bold = lambda s: c("1", s)
+dim = lambda s: c("2", s)
+green = lambda s: c("32", s)
+red = lambda s: c("31", s)
+cyan = lambda s: c("36", s)
+yellow = lambda s: c("33", s)
+COLORS = {"rust": lambda s: c("38;5;208", s), "goose": lambda s: c("38;5;141", s)}
+
+
+def visible_len(s):
+    return len(re.sub(r"\033\[[0-9;]*m", "", s))
+
+
+def pad(s, w, right=False):
+    gap = " " * max(0, w - visible_len(s))
+    return gap + s if right else s + gap
+
+
+def fmt_time(ns):
+    for unit, div in (("s", 1e9), ("ms", 1e6), ("µs", 1e3)):
+        if ns >= div:
+            return f"{ns / div:.2f} {unit}"
+    return f"{ns:.0f} ns"
+
+
+def fmt_bytes(b):
+    for unit in ("GiB", "MiB", "KiB"):
+        div = {"GiB": 1 << 30, "MiB": 1 << 20, "KiB": 1 << 10}[unit]
+        if b >= div:
+            return f"{b / div:.2f} {unit}"
+    return f"{b:.0f} B"
+
+
+def step(msg):
+    print(f"{cyan('▸')} {msg}", flush=True)
+
+
+def build(day):
+    BUILD.mkdir(exist_ok=True)
+    rust_exe, goose_exe = BUILD / f"day{day}-rust", BUILD / f"day{day}-goose"
+    cmds = {
+        "rust": ["rustc", "--edition", "2021", "-C", "opt-level=2", "-C", "debuginfo=0",
+                 "-C", "debug-assertions=off", "-C", "overflow-checks=off",
+                 "-o", str(rust_exe), f"{day}/main.rs"],
+        "goose": ["goose", "build", f"{day}/main.goose", "-O2", "--cc", "clang",
+                  "-o", str(goose_exe)],
+    }
+    for name, cmd in cmds.items():
+        step(f"building {COLORS[name](name)} {dim(' '.join(cmd))}")
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(red(f"build failed for {name}:\n{r.stdout}{r.stderr}"))
+    return {"rust": rust_exe, "goose": goose_exe}
+
+
+def run_once(exe, devnull):
+    """Spawn exe in ROOT, return (wall_ns, user_s, sys_s, peak_rss_bytes, exit_code)."""
+    t0 = time.perf_counter_ns()
+    pid = os.posix_spawn(str(exe), [str(exe)], os.environ,
+                         file_actions=[(os.POSIX_SPAWN_DUP2, devnull, 1),
+                                       (os.POSIX_SPAWN_DUP2, devnull, 2)])
+    _, status, ru = os.wait4(pid, 0)
+    wall = time.perf_counter_ns() - t0
+    rss = ru.ru_maxrss if sys.platform == "darwin" else ru.ru_maxrss * 1024
+    return wall, ru.ru_utime, ru.ru_stime, rss, os.waitstatus_to_exitcode(status)
+
+
+def bench(exes, runs, warmup):
+    os.chdir(ROOT)
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    results = {}
+    for name, exe in exes.items():
+        for _ in range(warmup):
+            run_once(exe, devnull)
+        samples = []
+        for i in range(runs):
+            samples.append(run_once(exe, devnull))
+            if not TTY and i + 1 < runs:
+                continue
+            done = int(30 * (i + 1) / runs)
+            print(f"\r  {pad(COLORS[name](name), 6)} {COLORS[name]('█' * done)}{dim('░' * (30 - done))} "
+                  f"{i + 1:>4}/{runs}", end="", flush=True)
+        print()
+        codes = {s[4] for s in samples}
+        if codes != {0}:
+            print(yellow(f"  ⚠ {name} exited with codes {sorted(codes)}"))
+        results[name] = samples
+    os.close(devnull)
+    return results
+
+
+def stats(samples):
+    wall = sorted(s[0] for s in samples)
+    rss = [s[3] for s in samples]
+    return {
+        "mean": statistics.fmean(wall),
+        "median": statistics.median(wall),
+        "stdev": statistics.stdev(wall) if len(wall) > 1 else 0.0,
+        "min": wall[0],
+        "max": wall[-1],
+        "p95": wall[min(len(wall) - 1, int(len(wall) * 0.95))],
+        "user": statistics.fmean(s[1] for s in samples) * 1e9,
+        "sys": statistics.fmean(s[2] for s in samples) * 1e9,
+        "rss_peak": max(rss),
+        "rss_mean": statistics.fmean(rss),
+    }
+
+
+def box(title, rows, widths):
+    total = sum(widths) + 3 * (len(widths) - 1) + 4
+    top = f"╭─ {bold(title)} " + "─" * (total - visible_len(title) - 5) + "╮"
+    print(top)
+    for i, row in enumerate(rows):
+        if row is None:
+            print("├" + "─" * (total - 2) + "┤")
+            continue
+        cells = [pad(cell, w, right=j > 0) for j, (cell, w) in enumerate(zip(row, widths))]
+        print("│ " + dim(" │ ").join(cells) + " │")
+    print("╰" + "─" * (total - 2) + "╯")
+
+
+def report(day, runs, warmup, exes, results):
+    st = {n: stats(s) for n, s in results.items()}
+    names = list(st)
+    print()
+    print(bold(f"  Day {day}") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  rustc -C opt-level=2  vs  goose -O2 --cc clang"))
+    print()
+
+    def better(metric, n, lower=True):
+        vals = [st[k][metric] for k in names]
+        best = min(vals) if lower else max(vals)
+        return st[n][metric] == best
+
+    def cell(metric, n, fmt):
+        s = fmt(st[n][metric])
+        return green(s) if better(metric, n) else s
+
+    widths = [14] + [14] * len(names)
+    header = [bold("metric")] + [bold(COLORS[n](n)) for n in names]
+    rows = [header, None]
+    for label, metric in (("mean", "mean"), ("median", "median"), ("± stdev", "stdev"),
+                          ("min", "min"), ("p95", "p95"), ("max", "max")):
+        rows.append([label] + [cell(metric, n, fmt_time) for n in names])
+    rows.append(None)
+    rows.append(["user cpu"] + [cell("user", n, fmt_time) for n in names])
+    rows.append(["sys cpu"] + [cell("sys", n, fmt_time) for n in names])
+    rows.append(["runs / sec"] + [green(f"{1e9 / st[n]['mean']:.1f}") if better("mean", n)
+                                  else f"{1e9 / st[n]['mean']:.1f}" for n in names])
+    rows.append(None)
+    rows.append(["peak rss"] + [cell("rss_peak", n, fmt_bytes) for n in names])
+    rows.append(["mean rss"] + [cell("rss_mean", n, fmt_bytes) for n in names])
+    sizes = {n: exes[n].stat().st_size for n in names}
+    rows.append(["binary size"] + [green(fmt_bytes(sizes[n])) if sizes[n] == min(sizes.values())
+                                   else fmt_bytes(sizes[n]) for n in names])
+    box("results", rows, widths)
+
+    # bar charts
+    print()
+    for title, metric, fmt in (("mean wall time", "mean", fmt_time), ("peak memory", "rss_peak", fmt_bytes)):
+        top = max(st[n][metric] for n in names)
+        print(f"  {bold(title)}")
+        for n in names:
+            w = int(40 * st[n][metric] / top) if top else 0
+            print(f"  {pad(COLORS[n](n), 6)} {COLORS[n]('█' * max(w, 1))} {dim(fmt(st[n][metric]))}")
+        print()
+
+    # verdict
+    a, b = sorted(names, key=lambda n: st[n]["mean"])
+    speed = st[b]["mean"] / st[a]["mean"]
+    print(f"  {bold('⚡')} {COLORS[a](bold(a))} is {bold(f'{speed:.2f}×')} faster than {COLORS[b](b)}")
+    m, n2 = sorted(names, key=lambda n: st[n]["rss_peak"])
+    mem = st[n2]["rss_peak"] / st[m]["rss_peak"]
+    print(f"  {bold('🧠')} {COLORS[m](bold(m))} uses {bold(f'{mem:.2f}×')} less peak memory than {COLORS[n2](n2)}")
+    print()
+    return st, sizes
+
+
+def update_readme(day, st, sizes):
+    readme = ROOT / "README.md"
+    names = list(st)
+    rows = [
+        ("mean time", [fmt_time(st[n]["mean"]) for n in names]),
+        ("peak memory", [fmt_bytes(st[n]["rss_peak"]) for n in names]),
+        ("binary size", [fmt_bytes(sizes[n]) for n in names]),
+    ]
+    w0 = max(len(label) for label, _ in rows)
+    ws = [max(len(n), *(len(vals[i]) for _, vals in rows)) for i, n in enumerate(names)]
+    line = lambda l, m, r: l + "─" * (w0 + 2) + "".join(m + "─" * (w + 2) for w in ws) + r
+    row = lambda label, vals: f"│ {label:<{w0}} " + "".join(f"│ {v:<{w}} " for v, w in zip(vals, ws)) + "│"
+    body = [line("┌", "┬", "┐"), row("", names)]
+    for label, vals in rows:
+        body += [line("├", "┼", "┤"), row(label, vals)]
+    body.append(line("└", "┴", "┘"))
+    table = f"### Day {day}\n\n```text\n" + "\n".join(body) + "\n```"
+    text = readme.read_text()
+    m = re.search(rf"^### Day {re.escape(str(day))}\n\n```text\n.*?^```$", text, re.S | re.M)
+    if m:
+        text = text[:m.start()] + table + text[m.end():]
+    else:
+        text = text.rstrip("\n") + "\n\n" + table + "\n"
+    readme.write_text(text)
+    step(f"updated {bold('README.md')} {green('✓')}")
+
+
+def check_outputs(exes):
+    outs = {n: subprocess.run([str(e)], cwd=ROOT, capture_output=True, text=True).stdout
+            for n, e in exes.items()}
+    if len(set(outs.values())) == 1:
+        step(f"outputs match {green('✓')} {dim(next(iter(outs.values())).strip().replace(chr(10), ' · '))}")
+    else:
+        step(red("outputs differ ✗"))
+        for n, o in outs.items():
+            print(f"  {COLORS[n](n)}:\n{o}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("day", nargs="?", default="1")
+    p.add_argument("-n", "--runs", type=int, default=100)
+    p.add_argument("-w", "--warmup", type=int, default=10)
+    p.add_argument("--readme", action="store_true", help="write the results table into README.md")
+    args = p.parse_args()
+    for tool in ("rustc", "goose", "clang"):
+        if not shutil.which(tool):
+            sys.exit(red(f"missing tool: {tool}"))
+    exes = build(args.day)
+    check_outputs(exes)
+    step(f"warming up ({args.warmup}×) and benchmarking ({args.runs}×)")
+    results = bench(exes, args.runs, args.warmup)
+    st, sizes = report(args.day, args.runs, args.warmup, exes, results)
+    if args.readme:
+        update_readme(args.day, st, sizes)
+
+
+if __name__ == "__main__":
+    main()
