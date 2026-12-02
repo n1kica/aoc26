@@ -1,5 +1,6 @@
 import os;
-import dictionary;
+
+const WAYPOINTS = "roygbvroygbv";
 
 fn main() {
     let program: u8[>..] = [];
@@ -8,16 +9,15 @@ fn main() {
         exit(67);
     }
 
-    const waypoints = "roygbvroygbv";
     var current = 0;
     var distance = 0;
 
     for instruction in program {
-        let before, after, found = split_once(waypoints[current..], instruction);
-        current = (current + before.len) % (waypoints.len / 2);
+        let before, after, found = split_once(WAYPOINTS[current..], instruction);
+        current = (current + before.len) % (WAYPOINTS.len / 2);
         distance += before.len;
         if (before.len == 0) {
-            distance += waypoints.len / 2;
+            distance += WAYPOINTS.len / 2;
         }
     }
 
@@ -27,12 +27,12 @@ fn main() {
     distance = 0;
 
     while program.len > 0 {
-        var max = current + waypoints.len / 2;
+        var max = current + WAYPOINTS.len / 2;
         while (max > current) {
             let normalized_max = max - current;
             var stop = false;
             for instruction, j in program {
-                if instruction == waypoints[max] {
+                if instruction == WAYPOINTS[max] {
                     program.swap_remove(j);
                     distance += normalized_max;
                     stop = true;
@@ -40,7 +40,7 @@ fn main() {
                 }
             }
             if stop {
-                current = (current + normalized_max) % (waypoints.len / 2);
+                current = (current + normalized_max) % (WAYPOINTS.len / 2);
                 break;
             }
             max--;
