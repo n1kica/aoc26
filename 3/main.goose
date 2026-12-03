@@ -19,31 +19,7 @@ fn main() {
         line += 1;
     }
 
-    //map[0][2] == #
-    var squares = 0;
-    for origin_y in map.len {
-        for origin_x in map.len {
-            if map[origin_y][origin_x] == '#' {
-                for i in 1..map.len - max(origin_x, origin_y) {
-                    let bottom_right = map[origin_y + i][origin_x + i];
-                    let right = map[origin_y][origin_x + i];
-                    let bottom = map[origin_y + i][origin_x];
-                    if (bottom_right == '#' && right == '#' && bottom == '#') {
-                        squares += 1;
-                        print("----------");
-                        print("origin_x: ", origin_x);
-                        print("origin_y: ", origin_y);
-                        print("x: ", origin_x + i);
-                        print("y: ", origin_y + i);
-                    }
-                }
-            }
-        }
-    }
-
-    // 1003 too high?
-    print("part 1: ", squares);
-
+    var perfect_squares = 0;
     var squares = 0;
     for origin_y in map.len {
         for origin_x in map.len {
@@ -60,12 +36,10 @@ fn main() {
                         let right = map[origin_y + rotation][origin_x + i];
                         let bottom = map[origin_y + i][origin_x - rotation];
                         if (bottom_right == '#' && right == '#' && bottom == '#') {
+                            if (rotation == 0) {
+                                perfect_squares += 1;
+                            }
                             squares += 1;
-                            print("----------");
-                            print("origin_x: ", origin_x);
-                            print("origin_y: ", origin_y);
-                            print("x: ", origin_x + i);
-                            print("y: ", origin_y + i);
                         }
                     }
                 }
@@ -73,7 +47,7 @@ fn main() {
         }
     }
 
-    // 2261 -> too low
+    print("part 1: ", perfect_squares);
     print("part 2: ", squares);
 
     return 0;
