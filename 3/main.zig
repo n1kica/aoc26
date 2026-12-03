@@ -1,5 +1,14 @@
 const std = @import("std");
 
+fn split(gpa: std.mem.Allocator, buf: []const u8, sep: u8) ![][]const u8 {
+    var out: std.ArrayList([]const u8) = .empty;
+    var it = std.mem.splitScalar(u8, buf, sep);
+    while (it.next()) |part| {
+        try out.append(gpa, part);
+    }
+    return out.toOwnedSlice(gpa);
+}
+
 pub fn main(init: std.process.Init) !u8 {
     const content = std.Io.Dir.cwd().readFileAlloc(
         init.io,
@@ -12,14 +21,8 @@ pub fn main(init: std.process.Init) !u8 {
     };
     defer init.gpa.free(content);
 
-    var map_list: std.ArrayList([]const u8) = .empty;
-    defer map_list.deinit(init.gpa);
-
-    var lines = std.mem.splitScalar(u8, content, '\n');
-    while (lines.next()) |line| {
-        try map_list.append(init.gpa, line);
-    }
-    const map = map_list.items;
+    const map = try split(init.gpa, content, '\n');
+    defer init.gpa.free(map);
 
     var perfect_squares: usize = 0;
     var squares: usize = 0;
