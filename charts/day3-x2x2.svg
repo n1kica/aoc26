@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="410" viewBox="0 0 760 410" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<rect width="760" height="410" rx="12" fill="#0d1117" stroke="#30363d"/>
+<text x="28" y="38" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="start">Day 3 (2×2 input)</text>
+<text x="28" y="60" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="start">100 runs · 10 warmup · goose -O2 --cc clang · clang -O2 · zig -OReleaseFast</text>
+<text x="28" y="96" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">mean wall time</text>
+<text x="28" y="132" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="118" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="118" width="420.0" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="132" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">47.20 ms</text>
+<text x="732" y="132" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 3.95 ms</text>
+<text x="28" y="158" fill="#5f87ff" font-size="13" font-weight="bold" text-anchor="start">c</text>
+<rect x="98" y="144" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="144" width="264.9" height="18" rx="4" fill="#5f87ff"/>
+<text x="530" y="158" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">29.77 ms ★</text>
+<text x="732" y="158" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 349.29 µs</text>
+<text x="28" y="184" fill="#f7a41d" font-size="13" font-weight="bold" text-anchor="start">zig</text>
+<rect x="98" y="170" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="170" width="289.1" height="18" rx="4" fill="#f7a41d"/>
+<text x="530" y="184" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">32.49 ms</text>
+<text x="732" y="184" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 328.04 µs</text>
+<text x="28" y="220" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">peak memory</text>
+<text x="28" y="256" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="242" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="242" width="300.5" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="256" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">1.45 MiB</text>
+<text x="28" y="282" fill="#5f87ff" font-size="13" font-weight="bold" text-anchor="start">c</text>
+<rect x="98" y="268" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="268" width="284.3" height="18" rx="4" fill="#5f87ff"/>
+<text x="530" y="282" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">1.38 MiB ★</text>
+<text x="28" y="308" fill="#f7a41d" font-size="13" font-weight="bold" text-anchor="start">zig</text>
+<rect x="98" y="294" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="294" width="420.0" height="18" rx="4" fill="#f7a41d"/>
+<text x="530" y="308" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">2.03 MiB</text>
+<text x="28" y="360" font-size="13" fill="#c9d1d9" xml:space="preserve">fastest: <tspan fill="#5f87ff" font-weight="bold">c</tspan><tspan fill="#8b949e">  ·  zig 1.09×  goose 1.59×</tspan></text>
+<text x="28" y="382" font-size="13" fill="#c9d1d9" xml:space="preserve">least memory: <tspan fill="#5f87ff" font-weight="bold">c</tspan><tspan fill="#8b949e">  ·  goose 1.06×  zig 1.48×</tspan></text>
+</svg>
