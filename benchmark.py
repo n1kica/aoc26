@@ -73,8 +73,8 @@ def build(day):
         "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
                  f"-out:{BUILD / f'day{day}-odin'}"],
         "c": ["clang", "-std=c11", "-O2", f"{day}/main.c", "-o", str(BUILD / f"day{day}-c")],
-        "zig": ["zig", "build-exe", "-OReleaseFast", "-fstrip", "--dep", "lib",
-                f"-Mroot={day}/main.zig", "-OReleaseFast", "-fstrip", "-Mlib=lib/lib.zig",
+        "zig": ["zig", "build-exe", "-OReleaseFast", "-fstrip", "-fsingle-threaded", "--dep", "lib",
+                f"-Mroot={day}/main.zig", "-OReleaseFast", "-fstrip", "-fsingle-threaded", "-Mlib=lib/lib.zig",
                 f"-femit-bin={BUILD / f'day{day}-zig'}"],
     }
     srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "c": "c", "zig": "zig"}
@@ -228,7 +228,7 @@ def report(day, runs, warmup, exes, results, scale, scale_2d=False):
 
 HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#5f87ff", "zig": "#f7a41d"}
 FLAGS = {"rust": "rustc -C opt-level=2", "goose": "goose -O2 --cc clang",
-         "odin": "odin -o:speed", "c": "clang -O2", "zig": "zig -OReleaseFast"}
+         "odin": "odin -o:speed", "c": "clang -O2", "zig": "zig -OReleaseFast -fsingle-threaded"}
 
 
 def flags(names, sep=" · "):
