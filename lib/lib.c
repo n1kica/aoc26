@@ -3,6 +3,8 @@
 #include <stdlib.h>
 
 #define ArraySize(arr) sizeof(arr) / sizeof(arr[0])
+#define Min(a, b) (((a) < (b)) ? (a) : (b))
+#define Max(a, b) (((a) > (b)) ? (a) : (b))
 
 typedef int8_t i8;
 typedef int16_t i16;

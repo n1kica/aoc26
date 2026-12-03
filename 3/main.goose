@@ -7,20 +7,10 @@ fn main() {
         exit(67);
     }
 
-    var map: u8[141][141] = [['.'; 141]; 141];
-
-    var line = 0;
-    content.each_split('\n') {
-        for c, i in it {
-            if c == '#' {
-                map[line][i] = '#';
-            }
-        }
-        line += 1;
-    }
-
+    let map = content.split('\n');
     var perfect_squares = 0;
     var squares = 0;
+
     for origin_y in map.len {
         for origin_x in map.len {
             if map[origin_y][origin_x] == '#' {

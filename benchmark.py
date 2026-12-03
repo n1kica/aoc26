@@ -162,11 +162,12 @@ def box(title, rows, widths):
     print("╰" + "─" * (total - 2) + "╯")
 
 
-def report(day, runs, warmup, exes, results, scale):
+def report(day, runs, warmup, exes, results, scale, scale_2d=False):
     st = {n: stats(s) for n, s in results.items()}
     names = list(st)
+    scale_label = f"{scale}×{scale}" if scale_2d else f"{scale}×"
     print()
-    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale}× input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  " + flags(results, "  ·  ")))
+    print(bold(f"  Day {day}") + (bold(yellow(f"  {scale_label} input")) if scale > 1 else "") + dim(f"  ·  {runs} runs, {warmup} warmup  ·  " + flags(results, "  ·  ")))
     print()
 
     def better(metric, n, lower=True):
@@ -289,10 +290,12 @@ def render_svg(title, runs, warmup, st, sizes):
             + "\n".join(out) + "\n</svg>\n")
 
 
-def update_readme(day, st, sizes, scale, runs, warmup):
+def update_readme(day, st, sizes, scale, runs, warmup, scale_2d=False):
     readme = ROOT / "README.md"
-    heading = f"Day {day}" + (f" ({scale}× input)" if scale > 1 else "")
-    svg = Path("charts") / (f"day{day}" + (f"-x{scale}" if scale > 1 else "") + ".svg")
+    scale_label = f"{scale}×{scale}" if scale_2d else f"{scale}×"
+    scale_slug = f"-x{scale}x{scale}" if scale_2d else f"-x{scale}"
+    heading = f"Day {day}" + (f" ({scale_label} input)" if scale > 1 else "")
+    svg = Path("charts") / (f"day{day}" + (scale_slug if scale > 1 else "") + ".svg")
     (ROOT / svg).parent.mkdir(exist_ok=True)
     (ROOT / svg).write_text(render_svg(heading, runs, warmup, st, sizes))
     section = f"### {heading}\n\n![{heading} benchmark]({svg.as_posix()})"
@@ -308,18 +311,28 @@ def update_readme(day, st, sizes, scale, runs, warmup):
     step(f"updated {bold('README.md')} + {bold(svg.as_posix())} {green('✓')}")
 
 
-def make_workdir(day, scale, tmp):
-    """ROOT itself, or a temp dir holding {day}/input.txt repeated `scale` times."""
+def make_workdir(day, scale, tmp, scale_2d=False):
+    """ROOT itself, or a temp dir holding {day}/input.txt scaled `scale` times (1D or 2D)."""
     if scale == 1:
         return ROOT
     data = (ROOT / day / "input.txt").read_bytes()
     (Path(tmp) / day).mkdir()
-    # join copies with a newline unless the file already ends with one,
-    # so the last line of one copy never merges with the first line of the next
-    # (single-line inputs like a character stream are concatenated as-is)
-    sep = b"\n" if b"\n" in data and not data.endswith(b"\n") else b""
-    (Path(tmp) / day / "input.txt").write_bytes(sep.join([data] * scale))
-    step(f"scaled input {scale}× {dim(f'{fmt_bytes(len(data))} → {fmt_bytes(len(data) * scale)}')}")
+    if scale_2d:
+        trailing_nl = data.endswith(b"\n")
+        lines = data.splitlines()
+        tiled = [line * scale for line in lines] * scale
+        out = b"\n".join(tiled) + (b"\n" if trailing_nl else b"")
+        (Path(tmp) / day / "input.txt").write_bytes(out)
+        w, h = (len(lines[0]) if lines else 0), len(lines)
+        step(f"scaled input {scale}×{scale} {dim(f'{w}×{h} → {w * scale}×{h * scale} ({fmt_bytes(len(data))} → {fmt_bytes(len(out))})')}")
+    else:
+        # join copies with a newline unless the file already ends with one,
+        # so the last line of one copy never merges with the first line of the next
+        # (single-line inputs like a character stream are concatenated as-is)
+        sep = b"\n" if b"\n" in data and not data.endswith(b"\n") else b""
+        out = sep.join([data] * scale)
+        (Path(tmp) / day / "input.txt").write_bytes(out)
+        step(f"scaled input {scale}× {dim(f'{fmt_bytes(len(data))} → {fmt_bytes(len(out))}')}")
     return Path(tmp)
 
 
@@ -349,20 +362,22 @@ def main():
     p.add_argument("-w", "--warmup", type=int, default=10)
     p.add_argument("-s", "--scale", type=int, default=1,
                    help="benchmark on input.txt repeated N times (temp copy; input.txt is untouched)")
+    p.add_argument("--2d", dest="scale_2d", action="store_true",
+                   help="tile 2D grid inputs N×N (repeat each line N times and rows N times)")
     p.add_argument("--readme", action="store_true", help="write the results table into README.md")
     args = p.parse_args()
     if args.scale < 1:
         sys.exit(red("--scale must be at least 1"))
     exes = build(args.day)
     with tempfile.TemporaryDirectory(prefix="aoc-bench-") as tmp:
-        workdir = make_workdir(args.day, args.scale, tmp)
+        workdir = make_workdir(args.day, args.scale, tmp, scale_2d=args.scale_2d)
         check_outputs(exes, workdir)
         step(f"warming up ({args.warmup}×) and benchmarking ({args.runs}×)")
         results = bench(exes, args.runs, args.warmup, workdir)
         os.chdir(ROOT)
-    st, sizes = report(args.day, args.runs, args.warmup, exes, results, args.scale)
+    st, sizes = report(args.day, args.runs, args.warmup, exes, results, args.scale, scale_2d=args.scale_2d)
     if args.readme:
-        update_readme(args.day, st, sizes, args.scale, args.runs, args.warmup)
+        update_readme(args.day, st, sizes, args.scale, args.runs, args.warmup, scale_2d=args.scale_2d)
 
 
 if __name__ == "__main__":
