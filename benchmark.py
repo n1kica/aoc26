@@ -291,6 +291,164 @@ def render_svg(title, runs, warmup, st, sizes):
             + "\n".join(out) + "\n</svg>\n")
 
 
+def parse_time(s):
+    s = s.replace("★", "").strip()
+    num, unit = s.split()
+    mult = {"s": 1e9, "ms": 1e6, "µs": 1e3, "ns": 1.0}[unit]
+    return float(num) * mult
+
+
+def parse_bytes(s):
+    s = s.replace("★", "").strip()
+    num, unit = s.split()
+    mult = {"GiB": 1 << 30, "MiB": 1 << 20, "KiB": 1 << 10, "B": 1}[unit]
+    return float(num) * mult
+
+
+def parse_day_svg(path):
+    """Extract {lang: {'mean': ns, 'rss_peak': bytes}} from a generated day SVG."""
+    texts = re.findall(r"<text\b[^>]*>(.*?)</text>", path.read_text())
+    section = None
+    cur_lang = None
+    data = {}
+    for t in texts:
+        t = t.strip()
+        if t in ("mean wall time", "peak memory"):
+            section = "mean" if t == "mean wall time" else "rss_peak"
+            cur_lang = None
+        elif section and t in HEX:
+            cur_lang = t
+        elif section and cur_lang:
+            val = parse_time(t) if section == "mean" else parse_bytes(t)
+            data.setdefault(cur_lang, {})[section] = val
+            cur_lang = None
+    return data
+
+
+def format_day_range(days):
+    days = sorted(set(days))
+    if len(days) == 1:
+        return f"Day {days[0]}"
+    if days == list(range(days[0], days[-1] + 1)):
+        return f"Days {days[0]}–{days[-1]}"
+    return "Days " + ", ".join(str(d) for d in days)
+
+
+def render_overall_svg(title, day_count, st):
+    """Terminal-style SVG summarizing geometric-mean relative performance across days."""
+    names = list(st)
+    metrics = [
+        ("mean wall time (rel. to fastest)", {n: st[n]["mean_rel"] for n in names},
+         lambda v: f"{v:.2f}×", {n: f"avg {fmt_time(st[n]['mean_avg'])}" for n in names}),
+        ("peak memory (rel. to lowest)", {n: st[n]["rss_rel"] for n in names},
+         lambda v: f"{v:.2f}×", {n: f"avg {fmt_bytes(st[n]['rss_avg'])}" for n in names}),
+    ]
+    W, pad_x, label_w, bar_w, row_h = 760, 28, 70, 420, 26
+    font = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    out, y = [], 0
+
+    def text(x, y, s, fill="#c9d1d9", size=13, weight="normal", anchor="start"):
+        out.append(f'<text x="{x}" y="{y}" fill="{fill}" font-size="{size}" font-weight="{weight}" '
+                   f'text-anchor="{anchor}">{esc(s)}</text>')
+
+    y += 38
+    text(pad_x, y, title, fill="#ffffff", size=18, weight="bold")
+    y += 22
+    text(pad_x, y, f"geometric mean across {day_count} days · {flags(names)}", fill="#8b949e", size=11)
+    for name, vals, fmt, extra in metrics:
+        y += 36
+        text(pad_x, y, name, fill="#ffffff", size=14, weight="bold")
+        top, best = max(vals.values()), min(vals.values())
+        y += 10
+        for n in names:
+            y += row_h
+            w = max(2, bar_w * vals[n] / top) if top else 2
+            text(pad_x, y, n, fill=HEX[n], weight="bold")
+            out.append(f'<rect x="{pad_x + label_w}" y="{y - 14}" width="{bar_w}" height="18" rx="4" fill="#21262d"/>')
+            out.append(f'<rect x="{pad_x + label_w}" y="{y - 14}" width="{w:.1f}" height="18" rx="4" fill="{HEX[n]}"/>')
+            vx = pad_x + label_w + bar_w + 12
+            win = vals[n] == best
+            text(vx, y, fmt(vals[n]) + (" ★" if win else ""), fill="#3fb950" if win else "#c9d1d9",
+                 weight="bold" if win else "normal")
+            if n in extra:
+                text(W - pad_x, y, extra[n], fill="#8b949e", size=11, anchor="end")
+    y += 30
+    for label, metric in (("fastest", "mean_rel"), ("least memory", "rss_rel")) if len(names) > 1 else ():
+        order = sorted(names, key=lambda n: st[n][metric])
+        rest = "  ".join(f"{n} {st[n][metric] / st[order[0]][metric]:.2f}×" for n in order[1:])
+        y += 22
+        out.append(f'<text x="{pad_x}" y="{y}" font-size="13" fill="#c9d1d9" xml:space="preserve">{esc(label)}: '
+                   f'<tspan fill="{HEX[order[0]]}" font-weight="bold">{esc(order[0])}</tspan>'
+                   f'<tspan fill="#8b949e">  ·  {esc(rest)}</tspan></text>')
+    H = y + 28
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
+            f'font-family="{font}">\n'
+            f'<rect width="{W}" height="{H}" rx="12" fill="#0d1117" stroke="#30363d"/>\n'
+            + "\n".join(out) + "\n</svg>\n")
+
+
+def update_overall(readme_text):
+    """Regenerate charts/overall.svg from all day charts currently listed in README.md."""
+    day_matches = re.findall(r"!\[[^\]]*\]\((charts/day(\d+)[^)]*\.svg)\)", readme_text)
+    entries = []
+    for rel_path, day_num in day_matches:
+        p = ROOT / rel_path
+        if p.exists():
+            parsed = parse_day_svg(p)
+            if parsed:
+                entries.append((int(day_num), parsed))
+    if not entries:
+        return readme_text
+    all_langs = [n for n in HEX if any(n in d for _, d in entries)]
+    ratios_mean = {n: [] for n in all_langs}
+    ratios_rss = {n: [] for n in all_langs}
+    raw_mean = {n: [] for n in all_langs}
+    raw_rss = {n: [] for n in all_langs}
+    for _, d in entries:
+        best_mean = min(v["mean"] for v in d.values() if "mean" in v)
+        best_rss = min(v["rss_peak"] for v in d.values() if "rss_peak" in v)
+        for n, v in d.items():
+            if "mean" in v:
+                ratios_mean[n].append(v["mean"] / best_mean)
+                raw_mean[n].append(v["mean"])
+            if "rss_peak" in v:
+                ratios_rss[n].append(v["rss_peak"] / best_rss)
+                raw_rss[n].append(v["rss_peak"])
+    st = {}
+    for n in all_langs:
+        if ratios_mean[n] and ratios_rss[n]:
+            st[n] = {
+                "mean_rel": statistics.geometric_mean(ratios_mean[n]),
+                "rss_rel": statistics.geometric_mean(ratios_rss[n]),
+                "mean_avg": statistics.fmean(raw_mean[n]),
+                "rss_avg": statistics.fmean(raw_rss[n]),
+            }
+    if not st:
+        return readme_text
+    # Normalize relative scores so the overall winner is 1.00×
+    min_m = min(v["mean_rel"] for v in st.values())
+    min_r = min(v["rss_rel"] for v in st.values())
+    for v in st.values():
+        v["mean_rel"] /= min_m
+        v["rss_rel"] /= min_r
+
+    heading = f"Overall ({format_day_range([day_num for day_num, _ in entries])})"
+    svg = Path("charts") / "overall.svg"
+    (ROOT / svg).write_text(render_overall_svg(heading, len(entries), st))
+    section = f"### {heading}\n\n![{heading} benchmark]({svg.as_posix()})"
+    m = re.search(r"^### Overall[^\n]*\n\n!\[[^\n]*\]\(charts/overall\.svg\)$", readme_text, re.M)
+    if m:
+        readme_text = readme_text[:m.start()] + section + readme_text[m.end():]
+    else:
+        first_day = re.search(r"^### Day ", readme_text, re.M)
+        if first_day:
+            readme_text = readme_text[:first_day.start()] + section + "\n\n" + readme_text[first_day.start():]
+        else:
+            readme_text = readme_text.rstrip("\n") + "\n\n" + section + "\n"
+    step(f"updated {bold('README.md')} + {bold(svg.as_posix())} {green('✓')}")
+    return readme_text
+
+
 def update_readme(day, st, sizes, scale, runs, warmup, scale_2d=False):
     readme = ROOT / "README.md"
     scale_label = f"{scale}×{scale}" if scale_2d else f"{scale}×"
@@ -308,6 +466,7 @@ def update_readme(day, st, sizes, scale, runs, warmup, scale_2d=False):
         text = text[:m.start()] + section + text[m.end():]
     else:
         text = text.rstrip("\n") + "\n\n" + section + "\n"
+    text = update_overall(text)
     readme.write_text(text)
     step(f"updated {bold('README.md')} + {bold(svg.as_posix())} {green('✓')}")
 
