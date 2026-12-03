@@ -24,14 +24,10 @@ fn main() {
     for origin_y in map.len {
         for origin_x in map.len {
             if map[origin_y][origin_x] == '#' {
-                for rotation in 0..map.len - min(origin_x, origin_y) {
-                    if (origin_x - rotation < 0) {
-                        break;
-                    }
+                for rotation in 0..map.len - origin_y {
+                    if (origin_x - rotation < 0) { break }
                     for i in 1..map.len - max(origin_x, origin_y) {
-                        if (origin_y + i + rotation >= map.len || origin_x + i - rotation < 0) {
-                            break;
-                        }
+                        if (origin_y + i + rotation >= map.len || origin_x + i - rotation < 0) { break }
                         let bottom_right = map[origin_y + i + rotation][origin_x + i - rotation];
                         let right = map[origin_y + rotation][origin_x + i];
                         let bottom = map[origin_y + i][origin_x - rotation];
