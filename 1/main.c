@@ -19,7 +19,8 @@ i32 main() {
   Entry entries[1000] = {0};
 
   while ((line = string_chop_until(&content, '\n')).size > 0) {
-    u64 id = parse_uint(line);
+    u64 id = 0;
+    parse_u64(line, &id);
     entries[id].id = id;
     entries[id].count += 1;
   }

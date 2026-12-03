@@ -73,7 +73,8 @@ def build(day):
         "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
                  f"-out:{BUILD / f'day{day}-odin'}"],
         "c": ["clang", "-std=c11", "-O2", f"{day}/main.c", "-o", str(BUILD / f"day{day}-c")],
-        "zig": ["zig", "build-exe", f"{day}/main.zig", "-OReleaseFast", "-fstrip",
+        "zig": ["zig", "build-exe", "-OReleaseFast", "-fstrip", "--dep", "lib",
+                f"-Mroot={day}/main.zig", "-OReleaseFast", "-fstrip", "-Mlib=lib/lib.zig",
                 f"-femit-bin={BUILD / f'day{day}-zig'}"],
     }
     srcs = {"rust": "rs", "goose": "goose", "odin": "odin", "c": "c", "zig": "zig"}

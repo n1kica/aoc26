@@ -80,10 +80,28 @@ i64 string_find_needle(String s, u64 start_pos, u8 needle) {
 
   return -1;
 }
-u64 parse_uint(String s) {
+
+b32 parse_u64(String s, u64 *out) {
   u64 n = 0;
+  b32 success = 1;
+
   for (u64 i = 0; i < s.size; i++) {
-    n = n * 10 + (s.ptr[i] - '0');
+    u8 c = s.ptr[i];
+    if (c < '0' || c > '9') {
+      success = i != 0;
+      break;
+    }
+    u64 digit = c - '0';
+
+    if (n > (UINT64_MAX - digit) / 10) {
+      success = 0;
+      break;
+    }
+
+    n = n * 10 + digit;
   }
-  return n;
+
+  if (success) *out = n;
+
+  return success;
 }
