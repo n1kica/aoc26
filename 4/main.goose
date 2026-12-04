@@ -18,25 +18,20 @@ fn main() {
     let barcode: u8[>..] = [];
     join(barcode, splits, "");
 
-    //let barcode = "??bg?v??";
     var answer = barcode.len;
     for window_size in 1..barcode.len {
         var window_start = window_size;
         var all_match = true;
 
         while window_start < barcode.len {
-            //print("once");
             for offset in window_size {
-                //print(barcode[window_start].ascii());
                 var i = 0;
                 while i * window_size + offset < window_start {
                     let previous = i * window_size + offset;
                     if barcode[previous] == '?' {
-                        //print("WTF");
                         i++;
                         continue;
                     }
-                    //print("-------");
                     if window_start + offset >= barcode.len {
                         break;
                     }
@@ -59,5 +54,5 @@ fn main() {
         }
     }
 
-    print(answer);
+    print("part 2: ", answer);
 }
