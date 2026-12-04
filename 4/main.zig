@@ -29,17 +29,14 @@ pub fn main(init: std.process.Init) !u8 {
             for (0..window_size) |offset| {
                 var i: usize = 0;
                 while (i * window_size + offset < window_start) : (i += 1) {
-                    const previous = i * window_size + offset;
-                    if (barcode.items[previous] == '?') {
-                        continue;
-                    }
                     if (window_start + offset >= barcode.items.len) {
                         break;
                     }
-                    if (barcode.items[window_start + offset] == '?') {
-                        continue;
+                    const previous = i * window_size + offset;
+                    if (barcode.items[previous] == barcode.items[window_start + offset]) {
+                        break;
                     }
-                    if (barcode.items[previous] != barcode.items[window_start + offset]) {
+                    if (barcode.items[previous] != '?' and barcode.items[window_start + offset] != '?') {
                         all_match = false;
                         break;
                     }

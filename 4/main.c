@@ -24,19 +24,15 @@ i32 main() {
       for (u64 offset = 0; offset < window_size; offset++) {
         u64 i = 0;
         while (i * window_size + offset < window_start) {
-          u64 previous = i * window_size + offset;
-          if (barcode.ptr[previous] == '?') {
-            i++;
-            continue;
-          }
           if (window_start + offset >= barcode.size) {
             break;
           }
-          if (barcode.ptr[window_start + offset] == '?') {
-            i++;
-            continue;
+          u64 previous = i * window_size + offset;
+          if (barcode.ptr[previous] == barcode.ptr[window_start + offset]) {
+            break;
           }
-          if (barcode.ptr[previous] != barcode.ptr[window_start + offset]) {
+          if (barcode.ptr[previous] != '?' &&
+              barcode.ptr[window_start + offset] != '?') {
             all_match = 0;
             break;
           }

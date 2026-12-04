@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the Rust, Goose, Odin, C and Zig solutions of a day (release builds, -O2).
+"""Benchmark the Rust, Goose, Odin, C and Zig solutions of a day (release builds, -O3).
 
 usage: python3 benchmark.py [DAY] [-n RUNS] [-w WARMUP] [--scale N] [--readme]
 """
@@ -65,14 +65,14 @@ def step(msg):
 def build(day):
     BUILD.mkdir(exist_ok=True)
     cmds = {
-        "rust": ["rustc", "--edition", "2021", "-C", "opt-level=2", "-C", "debuginfo=0",
+        "rust": ["rustc", "--edition", "2021", "-C", "opt-level=3", "-C", "debuginfo=0",
                  "-C", "debug-assertions=off", "-C", "overflow-checks=off",
                  "-o", str(BUILD / f"day{day}-rust"), f"{day}/main.rs"],
-        "goose": ["goose", "build", f"{day}/main.goose", "-O2", "--cc", "clang",
+        "goose": ["goose", "build", f"{day}/main.goose", "-O3", "--cc", "clang",
                   "-o", str(BUILD / f"day{day}-goose")],
         "odin": ["odin", "build", f"{day}/main.odin", "-file", "-o:speed",
                  f"-out:{BUILD / f'day{day}-odin'}"],
-        "c": ["clang", "-std=c11", "-O2", f"{day}/main.c", "-o", str(BUILD / f"day{day}-c")],
+        "c": ["clang", "-std=c11", "-O3", f"{day}/main.c", "-o", str(BUILD / f"day{day}-c")],
         "zig": ["zig", "build-exe", "-OReleaseFast", "-fstrip", "-fsingle-threaded", "--dep", "lib",
                 f"-Mroot={day}/main.zig", "-OReleaseFast", "-fstrip", "-fsingle-threaded", "-Mlib=lib/lib.zig",
                 f"-femit-bin={BUILD / f'day{day}-zig'}"],
@@ -227,8 +227,8 @@ def report(day, runs, warmup, exes, results, scale, scale_2d=False):
 
 
 HEX = {"rust": "#ff8700", "goose": "#af87ff", "odin": "#00afff", "c": "#5f87ff", "zig": "#f7a41d"}
-FLAGS = {"rust": "rustc -C opt-level=2", "goose": "goose -O2 --cc clang",
-         "odin": "odin -o:speed", "c": "clang -O2", "zig": "zig -OReleaseFast -fsingle-threaded"}
+FLAGS = {"rust": "rustc -C opt-level=3", "goose": "goose -O3 --cc clang",
+         "odin": "odin -o:speed", "c": "clang -O3", "zig": "zig -OReleaseFast -fsingle-threaded"}
 
 
 def flags(names, sep=" · "):

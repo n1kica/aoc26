@@ -20,19 +20,14 @@ fn main() {
             for offset in 0..window_size {
                 let mut i = 0;
                 while i * window_size + offset < window_start {
-                    let previous = i * window_size + offset;
-                    if barcode[previous] == b'?' {
-                        i += 1;
-                        continue;
-                    }
                     if window_start + offset >= barcode.len() {
                         break;
                     }
-                    if barcode[window_start + offset] == b'?' {
-                        i += 1;
-                        continue;
+                    let previous = i * window_size + offset;
+                    if barcode[previous] == barcode[window_start + offset] {
+                        break;
                     }
-                    if barcode[previous] != barcode[window_start + offset] {
+                    if barcode[previous] != b'?' && barcode[window_start + offset] != b'?' {
                         all_match = false;
                         break;
                     }

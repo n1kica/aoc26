@@ -21,19 +21,14 @@ fn main() {
             for offset in window_size {
                 var i = 0;
                 while i * window_size + offset < window_start {
-                    let previous = i * window_size + offset;
-                    if barcode[previous] == '?' {
-                        i++;
-                        continue;
-                    }
                     if window_start + offset >= barcode.len {
                         break;
                     }
-                    if barcode[window_start + offset] == '?' {
-                        i++;
-                        continue;
+                    let previous = i * window_size + offset;
+                    if barcode[previous] == barcode[window_start + offset] {
+                        break;
                     }
-                    if barcode[previous] != barcode[window_start + offset] {
+                    if barcode[previous] != '?' && barcode[window_start + offset] != '?' {
                         all_match = false;
                         break;
                     }
