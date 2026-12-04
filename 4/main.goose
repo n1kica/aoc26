@@ -22,7 +22,7 @@ fn main() {
     //
     //
     //}
-    let window_size = 2;
+    let window_size = 5;
 
     var window_start = window_size;
     var all_match = true;
@@ -31,20 +31,27 @@ fn main() {
         //print("once");
         for offset in window_size {
             print(barcode[window_start].ascii());
-            if barcode[offset] == '?' {
-                print("WTF");
-                continue;
-            }
-            print("-------");
-            if barcode[window_start + offset] == '?' {
-                continue;
-            }
-            if window_start + offset >= barcode.len {
-                break;
-            }
-            if barcode[offset] != barcode[window_start + offset] {
-                all_match = false;
-                break;
+            var i = 0;
+            while i * window_size + offset < window_start {
+                let previous = i * window_size + offset;
+                if barcode[previous] == '?' {
+                    print("WTF");
+                    i++;
+                    continue;
+                }
+                print("-------");
+                if window_start + offset >= barcode.len {
+                    break;
+                }
+                if barcode[window_start + offset] == '?' {
+                    i++;
+                    continue;
+                }
+                if barcode[previous] != barcode[window_start + offset] {
+                    all_match = false;
+                    break;
+                }
+                i++;
             }
         }
         window_start += window_size;
