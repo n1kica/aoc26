@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="462" viewBox="0 0 760 462" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<rect width="760" height="462" rx="12" fill="#0d1117" stroke="#30363d"/>
+<text x="28" y="38" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="start">Day 4 (25× input)</text>
+<text x="28" y="60" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="start">100 runs · 10 warmup · rustc -C opt-level=3 · goose -O3 --cc clang · clang -O3 · zig -OReleaseFast -fsingle-threaded</text>
+<text x="28" y="96" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">mean wall time</text>
+<text x="28" y="132" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
+<rect x="98" y="118" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="118" width="387.2" height="18" rx="4" fill="#ff8700"/>
+<text x="530" y="132" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">3.12 ms</text>
+<text x="732" y="132" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 158.62 µs</text>
+<text x="28" y="158" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="144" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="144" width="420.0" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="158" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">3.38 ms</text>
+<text x="732" y="158" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 84.37 µs</text>
+<text x="28" y="184" fill="#5f87ff" font-size="13" font-weight="bold" text-anchor="start">c</text>
+<rect x="98" y="170" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="170" width="357.2" height="18" rx="4" fill="#5f87ff"/>
+<text x="530" y="184" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">2.87 ms ★</text>
+<text x="732" y="184" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 42.18 µs</text>
+<text x="28" y="210" fill="#f7a41d" font-size="13" font-weight="bold" text-anchor="start">zig</text>
+<rect x="98" y="196" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="196" width="397.4" height="18" rx="4" fill="#f7a41d"/>
+<text x="530" y="210" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">3.20 ms</text>
+<text x="732" y="210" fill="#8b949e" font-size="11" font-weight="normal" text-anchor="end">± 38.04 µs</text>
+<text x="28" y="246" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="start">peak memory</text>
+<text x="28" y="282" fill="#ff8700" font-size="13" font-weight="bold" text-anchor="start">rust</text>
+<rect x="98" y="268" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="268" width="420.0" height="18" rx="4" fill="#ff8700"/>
+<text x="530" y="282" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">2.56 MiB</text>
+<text x="28" y="308" fill="#af87ff" font-size="13" font-weight="bold" text-anchor="start">goose</text>
+<rect x="98" y="294" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="294" width="399.5" height="18" rx="4" fill="#af87ff"/>
+<text x="530" y="308" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">2.44 MiB</text>
+<text x="28" y="334" fill="#5f87ff" font-size="13" font-weight="bold" text-anchor="start">c</text>
+<rect x="98" y="320" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="320" width="381.6" height="18" rx="4" fill="#5f87ff"/>
+<text x="530" y="334" fill="#3fb950" font-size="13" font-weight="bold" text-anchor="start">2.33 MiB ★</text>
+<text x="28" y="360" fill="#f7a41d" font-size="13" font-weight="bold" text-anchor="start">zig</text>
+<rect x="98" y="346" width="420" height="18" rx="4" fill="#21262d"/>
+<rect x="98" y="346" width="407.2" height="18" rx="4" fill="#f7a41d"/>
+<text x="530" y="360" fill="#c9d1d9" font-size="13" font-weight="normal" text-anchor="start">2.48 MiB</text>
+<text x="28" y="412" font-size="13" fill="#c9d1d9" xml:space="preserve">fastest: <tspan fill="#5f87ff" font-weight="bold">c</tspan><tspan fill="#8b949e">  ·  rust 1.08×  zig 1.11×  goose 1.18×</tspan></text>
+<text x="28" y="434" font-size="13" fill="#c9d1d9" xml:space="preserve">least memory: <tspan fill="#5f87ff" font-weight="bold">c</tspan><tspan fill="#8b949e">  ·  goose 1.05×  zig 1.07×  rust 1.10×</tspan></text>
+</svg>

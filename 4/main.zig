@@ -12,7 +12,7 @@ pub fn main(init: std.process.Init) !u8 {
     };
     defer init.gpa.free(content);
 
-    var barcode: std.ArrayList(u8) = .empty;
+    var barcode: std.ArrayList(u8) = try .initCapacity(init.gpa, content.len);
     defer barcode.deinit(init.gpa);
 
     var lines = std.mem.splitScalar(u8, content, '\n');
@@ -23,9 +23,8 @@ pub fn main(init: std.process.Init) !u8 {
     var answer: usize = barcode.items.len;
     for (1..barcode.items.len) |window_size| {
         var window_start: usize = window_size;
-        var all_match = true;
 
-        while (window_start < barcode.items.len) {
+        const all_match = outer: while (window_start < barcode.items.len) {
             for (0..window_size) |offset| {
                 var i: usize = 0;
                 while (i * window_size + offset < window_start) : (i += 1) {
@@ -37,13 +36,13 @@ pub fn main(init: std.process.Init) !u8 {
                         break;
                     }
                     if (barcode.items[previous] != '?' and barcode.items[window_start + offset] != '?') {
-                        all_match = false;
-                        break;
+                        break :outer false;
                     }
                 }
             }
             window_start += window_size;
-        }
+        } else true;
+
         if (all_match) {
             answer = window_size;
             break;

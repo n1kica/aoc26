@@ -17,7 +17,7 @@ fn main() {
         var window_start = window_size;
         var all_match = true;
 
-        while window_start < barcode.len {
+        while window_start < barcode.len && all_match {
             for offset in window_size {
                 var i = 0;
                 while i * window_size + offset < window_start {
@@ -33,6 +33,9 @@ fn main() {
                         break;
                     }
                     i++;
+                }
+                if !all_match {
+                    break;
                 }
             }
             window_start += window_size;

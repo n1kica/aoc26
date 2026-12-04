@@ -34,13 +34,14 @@ i32 main() {
           if (barcode.ptr[previous] != '?' &&
               barcode.ptr[window_start + offset] != '?') {
             all_match = 0;
-            break;
+            goto outer;
           }
           i++;
         }
       }
       window_start += window_size;
     }
+  outer:;
     if (all_match) {
       answer = window_size;
       break;

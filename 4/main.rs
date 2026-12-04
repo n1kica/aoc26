@@ -6,7 +6,7 @@ fn main() {
         process::exit(67);
     };
 
-    let mut barcode: Vec<u8> = Vec::new();
+    let mut barcode: Vec<u8> = Vec::with_capacity(content.len());
     for line in content.split(|&b| b == b'\n') {
         barcode.extend_from_slice(line);
     }
@@ -16,7 +16,7 @@ fn main() {
         let mut window_start = window_size;
         let mut all_match = true;
 
-        while window_start < barcode.len() {
+        'outer: while window_start < barcode.len() {
             for offset in 0..window_size {
                 let mut i = 0;
                 while i * window_size + offset < window_start {
@@ -29,7 +29,7 @@ fn main() {
                     }
                     if barcode[previous] != b'?' && barcode[window_start + offset] != b'?' {
                         all_match = false;
-                        break;
+                        break 'outer;
                     }
                     i += 1;
                 }
