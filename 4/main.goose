@@ -1,11 +1,5 @@
 import os;
 
-fn ascii(c: u8) -> u8[>..] {
-    let out: u8[>..] = [];
-    out.push(c);
-    out
-}
-
 fn main() {
     let content: u8[>..] = [];
     guard read_file("4/input.txt", content) else {
@@ -13,10 +7,10 @@ fn main() {
         exit(67);
     }
 
-    let splits = split(content[..^1], "\n");
-
     let barcode: u8[>..] = [];
-    join(barcode, splits, "");
+    content.each_split("\n") {
+        barcode.append(it);
+    }
 
     var answer = barcode.len;
     for window_size in 1..barcode.len {
