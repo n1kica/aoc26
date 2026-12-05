@@ -1,5 +1,5 @@
-#ifndef BUILD_H_
-#define BUILD_H_
+#ifndef LIB_H_
+#define LIB_H_
 
 // compilers
 #if defined(__clang__)
@@ -83,8 +83,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef BUILDDEF
-#define BUILDDEF
+#ifndef LIBDEF
+#define LIBDEF
 #endif
 
 // terminal colors
@@ -277,10 +277,10 @@ typedef double f64;
 #define MemoryCompare(a, b, size) memcmp((a), (b), (size))
 
 // memory management and arenas
-BUILDDEF void *reserve_memory(u64 size);
-BUILDDEF b32 commit_memory(void *ptr, u64 size);
-BUILDDEF void decommit_memory(void *ptr, u64 size);
-BUILDDEF void release_memory(void *ptr, u64 size);
+LIBDEF void *reserve_memory(u64 size);
+LIBDEF b32 commit_memory(void *ptr, u64 size);
+LIBDEF void decommit_memory(void *ptr, u64 size);
+LIBDEF void release_memory(void *ptr, u64 size);
 
 #define ARENA_HEADER_SIZE 128
 #define DEFAULT_PAGE_SIZE KB(16)
@@ -320,7 +320,7 @@ struct Temp {
 #define ARENA_DEFAULT_RESERVE_SIZE MB(64)
 #define ARENA_DEFAULT_COMMIT_SIZE KB(64)
 
-BUILDDEF Arena *arena_alloc_(ArenaParams *params);
+LIBDEF Arena *arena_alloc_(ArenaParams *params);
 
 #define arena_alloc(...)                                                       \
   WarningIgnoreBegin("-Woverride-init")                                        \
@@ -330,14 +330,14 @@ BUILDDEF Arena *arena_alloc_(ArenaParams *params);
                                   .allocation_site_line = __LINE__,            \
                                   __VA_ARGS__}) WarningIgnoreEnd
 
-BUILDDEF void arena_release(Arena *arena);
-BUILDDEF void *arena_push(Arena *arena, u64 size, u64 align, b32 zero);
-BUILDDEF u64 arena_pos(Arena *arena);
-BUILDDEF void arena_pop_to(Arena *arena, u64 pos);
-BUILDDEF void arena_clear(Arena *arena);
-BUILDDEF void arena_pop(Arena *arena, u64 amt);
-BUILDDEF Temp temp_begin(Arena *arena);
-BUILDDEF void temp_end(Temp temp);
+LIBDEF void arena_release(Arena *arena);
+LIBDEF void *arena_push(Arena *arena, u64 size, u64 align, b32 zero);
+LIBDEF u64 arena_pos(Arena *arena);
+LIBDEF void arena_pop_to(Arena *arena, u64 pos);
+LIBDEF void arena_clear(Arena *arena);
+LIBDEF void arena_pop(Arena *arena, u64 amt);
+LIBDEF Temp temp_begin(Arena *arena);
+LIBDEF void temp_end(Temp temp);
 
 #define push_array_no_zero_aligned(a, T, c, align)                             \
   (T *)arena_push((a), sizeof(T) * (c), (align), (0))
@@ -398,42 +398,40 @@ enum {
   StringSplitFlag_KeepEmpties = (1 << 0),
 };
 
-BUILDDEF String string_zero(void);
-BUILDDEF String string_from_slice(u64 size, u8 *c);
-BUILDDEF String string_from_cstring(const char *c);
-BUILDDEF String string_range(u8 *first, u8 *one_past_last);
-BUILDDEF String string_cat(Arena *arena, String s1, String s2);
-BUILDDEF String string_chop(String str, u64 amt);
-BUILDDEF String string_push_copy(Arena *arena, String s);
-BUILDDEF String string_prefix(String str, u64 size);
-BUILDDEF String string_skip(String str, u64 amt);
-BUILDDEF String string_postfix(String str, u64 size);
+LIBDEF String string_zero(void);
+LIBDEF String string_from_slice(u64 size, u8 *c);
+LIBDEF String string_from_cstring(const char *c);
+LIBDEF String string_range(u8 *first, u8 *one_past_last);
+LIBDEF String string_cat(Arena *arena, String s1, String s2);
+LIBDEF String string_chop(String str, u64 amt);
+LIBDEF String string_push_copy(Arena *arena, String s);
+LIBDEF String string_prefix(String str, u64 size);
+LIBDEF String string_skip(String str, u64 amt);
+LIBDEF String string_postfix(String str, u64 size);
 
-BUILDDEF b32 string_match(String a, String b, StringMatchFlags flags);
-BUILDDEF b32 string_starts_with(String string, String expected_prefix);
-BUILDDEF b32 string_ends_with(String string, String expected_suffix);
-BUILDDEF u64 string_find_needle(String string, u64 start_pos, String needle,
-                                StringMatchFlags flags);
+LIBDEF b32 string_match(String a, String b, StringMatchFlags flags);
+LIBDEF b32 string_starts_with(String string, String expected_prefix);
+LIBDEF b32 string_ends_with(String string, String expected_suffix);
+LIBDEF u64 string_find_needle(String string, u64 start_pos, String needle,
+                              StringMatchFlags flags);
 
-BUILDDEF StringNode *string_list_push_node_set_string(StringList *list,
-                                                      StringNode *node,
-                                                      String string);
-BUILDDEF StringNode *string_list_push(Arena *arena, StringList *list,
-                                      String string);
-BUILDDEF StringNode *string_list_push_node(StringList *list, StringNode *node);
-BUILDDEF StringNode *string_list_pop_front(StringList *list);
-BUILDDEF String string_list_join(Arena *arena, StringList *list,
-                                 StringJoin *optional_params);
-BUILDDEF StringList string_split(Arena *arena, String string, u8 *split_chars,
-                                 u64 split_char_count, StringSplitFlags flags);
+LIBDEF StringNode *string_list_push_node_set_string(StringList *list,
+                                                    StringNode *node,
+                                                    String string);
+LIBDEF StringNode *string_list_push(Arena *arena, StringList *list,
+                                    String string);
+LIBDEF StringNode *string_list_push_node(StringList *list, StringNode *node);
+LIBDEF StringNode *string_list_pop_front(StringList *list);
+LIBDEF String string_list_join(Arena *arena, StringList *list,
+                               StringJoin *optional_params);
+LIBDEF StringList string_split(Arena *arena, String string, u8 *split_chars,
+                               u64 split_char_count, StringSplitFlags flags);
 
-BUILDDEF String string_pushfv(Arena *arena, FmtStr const char *fmt,
-                              va_list args) FmtAttr(2, 0);
-BUILDDEF String stringf(Arena *arena, FmtStr const char *fmt, ...)
-    FmtAttr(2, 3);
-BUILDDEF StringNode *string_list_pushf(Arena *arena, StringList *list,
-                                       FmtStr const char *fmt, ...)
-    FmtAttr(3, 4);
+LIBDEF String string_pushfv(Arena *arena, FmtStr const char *fmt, va_list args)
+    FmtAttr(2, 0);
+LIBDEF String stringf(Arena *arena, FmtStr const char *fmt, ...) FmtAttr(2, 3);
+LIBDEF StringNode *string_list_pushf(Arena *arena, StringList *list,
+                                     FmtStr const char *fmt, ...) FmtAttr(3, 4);
 
 // files
 typedef struct File File;
@@ -452,10 +450,10 @@ enum {
   AccessFlag_Inherited = (1 << 6),
 };
 
-BUILDDEF File file_zero(void);
-BUILDDEF b32 file_match(File a, File b);
-BUILDDEF File file_open(AccessFlags flags, String path);
-BUILDDEF void file_close(File file);
+LIBDEF File file_zero(void);
+LIBDEF b32 file_match(File a, File b);
+LIBDEF File file_open(AccessFlags flags, String path);
+LIBDEF void file_close(File file);
 
 #define Swap(T, a, b)                                                          \
   do {                                                                         \
@@ -535,20 +533,20 @@ union Rng1U64 {
 };
 
 #define r1u64(min, max) rng_1u64((min), (max))
-BUILDDEF Rng1U64 rng_1u64(u64 min, u64 max);
-BUILDDEF u64 dim_1u64(Rng1U64 r);
+LIBDEF Rng1U64 rng_1u64(u64 min, u64 max);
+LIBDEF u64 dim_1u64(Rng1U64 r);
 
-BUILDDEF DenseTime dense_time_from_date_time(DateTime date_time);
+LIBDEF DenseTime dense_time_from_date_time(DateTime date_time);
 
-BUILDDEF String data_from_file_path(Arena *arena, String path);
-BUILDDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range);
+LIBDEF String data_from_file_path(Arena *arena, String path);
+LIBDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range);
 
-BUILDDEF b32 char_is_upper(u8 c);
-BUILDDEF u8 lower_from_char(u8 c);
-BUILDDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
-                                u8 digit_group_separator);
-BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data);
-BUILDDEF FileProperties properties_from_file(File file);
+LIBDEF b32 char_is_upper(u8 c);
+LIBDEF u8 lower_from_char(u8 c);
+LIBDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
+                              u8 digit_group_separator);
+LIBDEF u64 file_read(File file, Rng1U64 rng, void *out_data);
+LIBDEF FileProperties properties_from_file(File file);
 // processes
 typedef struct Process Process;
 struct Process {
@@ -587,46 +585,46 @@ struct TCTX {
   u64 *progress_target_ptr;
 };
 
-BUILDDEF TCTX *tctx_alloc(void);
-BUILDDEF void tctx_release(TCTX *tctx);
-BUILDDEF void tctx_select(TCTX *tctx);
-BUILDDEF TCTX *tctx_selected(void);
-BUILDDEF void tctx_write_srcloc(char *file_name, u64 line_number);
-BUILDDEF void tctx_read_srcloc(char **file_name, u64 *line_number);
-BUILDDEF Arena *tctx_get_scratch(Arena **conflicts, u64 count);
+LIBDEF TCTX *tctx_alloc(void);
+LIBDEF void tctx_release(TCTX *tctx);
+LIBDEF void tctx_select(TCTX *tctx);
+LIBDEF TCTX *tctx_selected(void);
+LIBDEF void tctx_write_srcloc(char *file_name, u64 line_number);
+LIBDEF void tctx_read_srcloc(char **file_name, u64 *line_number);
+LIBDEF Arena *tctx_get_scratch(Arena **conflicts, u64 count);
 #define scratch_begin(conflicts, count)                                        \
   temp_begin(tctx_get_scratch((conflicts), (count)))
 #define scratch_end(scratch) temp_end(scratch)
 
-#endif // BUILD_H_
+#endif // LIB_H_
 
-#ifdef BUILD_IMPLEMENTATION
-#ifndef BUILD_IMPLEMENTATION_DONE_
-#define BUILD_IMPLEMENTATION_DONE_
+#ifdef LIB_IMPLEMENTATION
+#ifndef LIB_IMPLEMENTATION_DONE_
+#define LIB_IMPLEMENTATION_DONE_
 
 #if OS_WINDOWS
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-BUILDDEF void *reserve_memory(u64 size) {
+LIBDEF void *reserve_memory(u64 size) {
   return VirtualAlloc(0, size, MEM_RESERVE, PAGE_READWRITE);
 }
 
-BUILDDEF b32 commit_memory(void *ptr, u64 size) {
+LIBDEF b32 commit_memory(void *ptr, u64 size) {
   return VirtualAlloc(ptr, size, MEM_COMMIT, PAGE_READWRITE) != 0;
 }
 
-BUILDDEF void decommit_memory(void *ptr, u64 size) {
+LIBDEF void decommit_memory(void *ptr, u64 size) {
   VirtualFree(ptr, size, MEM_DECOMMIT);
 }
 
-BUILDDEF void release_memory(void *ptr, u64 size) {
+LIBDEF void release_memory(void *ptr, u64 size) {
   Unused(size);
   VirtualFree(ptr, 0, MEM_RELEASE);
 }
 
-BUILDDEF File file_open(AccessFlags flags, String path) {
+LIBDEF File file_open(AccessFlags flags, String path) {
   File result = {0};
   Temp scratch = scratch_begin(0, 0);
   int path16_count =
@@ -677,7 +675,7 @@ BUILDDEF File file_open(AccessFlags flags, String path) {
   return result;
 }
 
-BUILDDEF void file_close(File file) {
+LIBDEF void file_close(File file) {
   if (file_match(file, file_zero())) {
     return;
   }
@@ -686,7 +684,7 @@ BUILDDEF void file_close(File file) {
   (void)result;
 }
 
-BUILDDEF FilePropertyFlags
+LIBDEF FilePropertyFlags
 w32_file_property_flags_from_dwFileAttributes(DWORD dwFileAttributes) {
   FilePropertyFlags flags = 0;
   if (dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
@@ -695,7 +693,7 @@ w32_file_property_flags_from_dwFileAttributes(DWORD dwFileAttributes) {
   return flags;
 }
 
-BUILDDEF void w32_date_time_from_system_time(DateTime *out, SYSTEMTIME *in) {
+LIBDEF void w32_date_time_from_system_time(DateTime *out, SYSTEMTIME *in) {
   out->year = in->wYear;
   out->mon = in->wMonth - 1;
   out->wday = in->wDayOfWeek;
@@ -706,7 +704,7 @@ BUILDDEF void w32_date_time_from_system_time(DateTime *out, SYSTEMTIME *in) {
   out->msec = in->wMilliseconds;
 }
 
-BUILDDEF void w32_dense_time_from_file_time(DenseTime *out, FILETIME *in) {
+LIBDEF void w32_dense_time_from_file_time(DenseTime *out, FILETIME *in) {
   SYSTEMTIME systime = {0};
   FileTimeToSystemTime(in, &systime);
   DateTime date_time = {0};
@@ -714,7 +712,7 @@ BUILDDEF void w32_dense_time_from_file_time(DenseTime *out, FILETIME *in) {
   *out = dense_time_from_date_time(date_time);
 }
 
-BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
+LIBDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
   if (file_match(file, file_zero())) {
     return 0;
   }
@@ -739,7 +737,7 @@ BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
   return total_read_size;
 }
 
-BUILDDEF FileProperties properties_from_file(File file) {
+LIBDEF FileProperties properties_from_file(File file) {
   if (file_match(file, file_zero())) {
     FileProperties r = {0};
     return r;
@@ -760,7 +758,7 @@ BUILDDEF FileProperties properties_from_file(File file) {
   return props;
 }
 
-BUILDDEF Process process_launch(ProcessLaunchParams *params) {
+LIBDEF Process process_launch(ProcessLaunchParams *params) {
   Process result = {0};
   Temp scratch = scratch_begin(0, 0);
 
@@ -882,7 +880,7 @@ BUILDDEF Process process_launch(ProcessLaunchParams *params) {
 typedef struct tm tm;
 typedef struct timespec timespec;
 
-BUILDDEF DateTime lnx_date_time_from_tm(tm in, u32 msec) {
+LIBDEF DateTime lnx_date_time_from_tm(tm in, u32 msec) {
   DateTime dt = {0};
   dt.sec = in.tm_sec;
   dt.min = in.tm_min;
@@ -894,7 +892,7 @@ BUILDDEF DateTime lnx_date_time_from_tm(tm in, u32 msec) {
   return dt;
 }
 
-BUILDDEF DenseTime lnx_dense_time_from_timespec(timespec in) {
+LIBDEF DenseTime lnx_dense_time_from_timespec(timespec in) {
   DenseTime result = 0;
   {
     struct tm tm_time = {0};
@@ -906,7 +904,7 @@ BUILDDEF DenseTime lnx_dense_time_from_timespec(timespec in) {
   return result;
 }
 
-BUILDDEF FileProperties lnx_file_properties_from_stat(struct stat *s) {
+LIBDEF FileProperties lnx_file_properties_from_stat(struct stat *s) {
   // TODO(nikica):
   // renamed st_ctim -> st_ctimespec
   // renamed st_mtim -> st_mtimespec
@@ -920,7 +918,7 @@ BUILDDEF FileProperties lnx_file_properties_from_stat(struct stat *s) {
   return props;
 }
 
-BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
+LIBDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
   if (file_match(file, file_zero())) {
     return 0;
   }
@@ -942,7 +940,7 @@ BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
   return total_num_bytes_read;
 }
 
-BUILDDEF FileProperties properties_from_file(File file) {
+LIBDEF FileProperties properties_from_file(File file) {
   if (file_match(file, file_zero())) {
     return (FileProperties){0};
   }
@@ -956,26 +954,26 @@ BUILDDEF FileProperties properties_from_file(File file) {
   return props;
 }
 
-BUILDDEF void *reserve_memory(u64 size) {
+LIBDEF void *reserve_memory(u64 size) {
   void *result = mmap(0, size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (result == MAP_FAILED) result = 0;
   return result;
 }
 
-BUILDDEF b32 commit_memory(void *ptr, u64 size) {
+LIBDEF b32 commit_memory(void *ptr, u64 size) {
   return mprotect(ptr, size, PROT_READ | PROT_WRITE) == 0;
 }
 
-BUILDDEF void decommit_memory(void *ptr, u64 size) {
+LIBDEF void decommit_memory(void *ptr, u64 size) {
   madvise(ptr, size, MADV_DONTNEED);
   mprotect(ptr, size, PROT_NONE);
 }
 
-BUILDDEF void release_memory(void *ptr, u64 size) {
+LIBDEF void release_memory(void *ptr, u64 size) {
   munmap(ptr, size);
 }
 
-BUILDDEF File file_open(AccessFlags flags, String path) {
+LIBDEF File file_open(AccessFlags flags, String path) {
   Temp scratch = scratch_begin(0, 0);
   String path_copy = string_push_copy(scratch.arena, path);
   i32 unix_flags = 0;
@@ -1006,7 +1004,7 @@ BUILDDEF File file_open(AccessFlags flags, String path) {
   return handle;
 }
 
-BUILDDEF void file_close(File file) {
+LIBDEF void file_close(File file) {
   if (file_match(file, file_zero())) {
     return;
   }
@@ -1018,17 +1016,17 @@ BUILDDEF void file_close(File file) {
 #error Operating system backend not found
 #endif
 
-BUILDDEF File file_zero(void) {
+LIBDEF File file_zero(void) {
   File f = {0};
   return f;
 }
 
-BUILDDEF b32 file_match(File a, File b) {
+LIBDEF b32 file_match(File a, File b) {
   b32 result = MemoryMatchStruct(&a, &b);
   return result;
 }
 
-BUILDDEF Rng1U64 rng_1u64(u64 min, u64 max) {
+LIBDEF Rng1U64 rng_1u64(u64 min, u64 max) {
   Rng1U64 r = {min, max};
   if (r.min > r.max) {
     Swap(u64, r.min, r.max);
@@ -1036,12 +1034,12 @@ BUILDDEF Rng1U64 rng_1u64(u64 min, u64 max) {
   return r;
 }
 
-BUILDDEF u64 dim_1u64(Rng1U64 r) {
+LIBDEF u64 dim_1u64(Rng1U64 r) {
   u64 c = ((r.max > r.min) ? (r.max - r.min) : 0);
   return c;
 }
 
-BUILDDEF DenseTime dense_time_from_date_time(DateTime date_time) {
+LIBDEF DenseTime dense_time_from_date_time(DateTime date_time) {
   DenseTime result = 0;
   result += date_time.year;
   result *= 12;
@@ -1059,7 +1057,7 @@ BUILDDEF DenseTime dense_time_from_date_time(DateTime date_time) {
   return (result);
 }
 
-BUILDDEF String data_from_file_path(Arena *arena, String path) {
+LIBDEF String data_from_file_path(Arena *arena, String path) {
   File file = file_open(AccessFlag_Read | AccessFlag_ShareRead, path);
   FileProperties props = properties_from_file(file);
   String data = string_from_file_range(arena, file, r1u64(0, props.size));
@@ -1067,7 +1065,7 @@ BUILDDEF String data_from_file_path(Arena *arena, String path) {
   return data;
 }
 
-BUILDDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range) {
+LIBDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range) {
   u64 pre_pos = arena_pos(arena);
   String result;
   result.size = dim_1u64(range);
@@ -1085,19 +1083,19 @@ read_only global u8 integer_symbols[16] = {
     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
 };
 
-BUILDDEF b32 char_is_upper(u8 c) {
+LIBDEF b32 char_is_upper(u8 c) {
   return ('A' <= c && c <= 'Z');
 }
 
-BUILDDEF u8 lower_from_char(u8 c) {
+LIBDEF u8 lower_from_char(u8 c) {
   if (char_is_upper(c)) {
     c += ('a' - 'A');
   }
   return c;
 }
 
-BUILDDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
-                                u8 digit_group_separator) {
+LIBDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
+                              u8 digit_group_separator) {
   String result = {0};
   {
     // rjf: prefix
@@ -1189,7 +1187,7 @@ BUILDDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
   return result;
 }
 
-BUILDDEF Arena *arena_alloc_(ArenaParams *params) {
+LIBDEF Arena *arena_alloc_(ArenaParams *params) {
   u64 reserve_size = params->reserve_size;
   u64 commit_size = params->commit_size;
 
@@ -1222,7 +1220,7 @@ BUILDDEF Arena *arena_alloc_(ArenaParams *params) {
   return arena;
 }
 
-BUILDDEF void arena_release(Arena *arena) {
+LIBDEF void arena_release(Arena *arena) {
   for (Arena *n = arena->free_last, *prev = 0; n != 0; n = prev) {
     prev = n->prev;
     release_memory(n, n->res);
@@ -1233,7 +1231,7 @@ BUILDDEF void arena_release(Arena *arena) {
   }
 }
 
-BUILDDEF void *arena_push(Arena *arena, u64 size, u64 align, b32 zero) {
+LIBDEF void *arena_push(Arena *arena, u64 size, u64 align, b32 zero) {
   Arena *current = arena->current;
   u64 pos_pre = AlignPow2(current->pos, align);
   u64 pos_pst = pos_pre + size;
@@ -1314,12 +1312,12 @@ BUILDDEF void *arena_push(Arena *arena, u64 size, u64 align, b32 zero) {
   return result;
 }
 
-BUILDDEF u64 arena_pos(Arena *arena) {
+LIBDEF u64 arena_pos(Arena *arena) {
   Arena *current = arena->current;
   return current->base_pos + current->pos;
 }
 
-BUILDDEF void arena_pop_to(Arena *arena, u64 pos) {
+LIBDEF void arena_pop_to(Arena *arena, u64 pos) {
   u64 big_pos = ClampBot(ARENA_HEADER_SIZE, pos);
   Arena *current = arena->current;
 
@@ -1335,11 +1333,11 @@ BUILDDEF void arena_pop_to(Arena *arena, u64 pos) {
   current->pos = new_pos;
 }
 
-BUILDDEF void arena_clear(Arena *arena) {
+LIBDEF void arena_clear(Arena *arena) {
   arena_pop_to(arena, 0);
 }
 
-BUILDDEF void arena_pop(Arena *arena, u64 amt) {
+LIBDEF void arena_pop(Arena *arena, u64 amt) {
   u64 pos_old = arena_pos(arena);
   u64 pos_new = pos_old;
   if (amt < pos_old) {
@@ -1348,34 +1346,34 @@ BUILDDEF void arena_pop(Arena *arena, u64 amt) {
   arena_pop_to(arena, pos_new);
 }
 
-BUILDDEF Temp temp_begin(Arena *arena) {
+LIBDEF Temp temp_begin(Arena *arena) {
   Temp temp = {arena, arena_pos(arena)};
   return temp;
 }
 
-BUILDDEF void temp_end(Temp temp) {
+LIBDEF void temp_end(Temp temp) {
   arena_pop_to(temp.arena, temp.pos);
 }
 
-BUILDDEF String string_zero(void) {
+LIBDEF String string_zero(void) {
   return (String){0};
 }
 
-BUILDDEF String string_from_slice(u64 size, u8 *c) {
+LIBDEF String string_from_slice(u64 size, u8 *c) {
   String result = {.ptr = c, .size = size};
   return result;
 }
 
-BUILDDEF String string_from_cstring(const char *c) {
+LIBDEF String string_from_cstring(const char *c) {
   return string_from_slice(strlen(c), (u8 *)c);
 }
 
-BUILDDEF String string_range(u8 *first, u8 *one_past_last) {
+LIBDEF String string_range(u8 *first, u8 *one_past_last) {
   String result = {first, (u64)(one_past_last - first)};
   return result;
 }
 
-BUILDDEF String string_cat(Arena *arena, String s1, String s2) {
+LIBDEF String string_cat(Arena *arena, String s1, String s2) {
   String str;
   str.size = s1.size + s2.size;
   str.ptr = push_array(arena, u8, str.size + 1);
@@ -1385,7 +1383,7 @@ BUILDDEF String string_cat(Arena *arena, String s1, String s2) {
   return str;
 }
 
-BUILDDEF String string_push_copy(Arena *arena, String s) {
+LIBDEF String string_push_copy(Arena *arena, String s) {
   String str;
   str.size = s.size;
   str.ptr = push_array(arena, u8, str.size + 1);
@@ -1394,32 +1392,32 @@ BUILDDEF String string_push_copy(Arena *arena, String s) {
   return str;
 }
 
-BUILDDEF String string_chop(String str, u64 amt) {
+LIBDEF String string_chop(String str, u64 amt) {
   amt = ClampTop(amt, str.size);
   str.size -= amt;
   return str;
 }
 
-BUILDDEF String string_prefix(String str, u64 size) {
+LIBDEF String string_prefix(String str, u64 size) {
   str.size = ClampTop(size, str.size);
   return str;
 }
 
-BUILDDEF String string_skip(String str, u64 amt) {
+LIBDEF String string_skip(String str, u64 amt) {
   amt = ClampTop(amt, str.size);
   str.ptr += amt;
   str.size -= amt;
   return str;
 }
 
-BUILDDEF String string_postfix(String str, u64 size) {
+LIBDEF String string_postfix(String str, u64 size) {
   size = ClampTop(size, str.size);
   str.ptr = (str.ptr + str.size) - size;
   str.size = size;
   return str;
 }
 
-BUILDDEF b32 string_match(String a, String b, StringMatchFlags flags) {
+LIBDEF b32 string_match(String a, String b, StringMatchFlags flags) {
   Unused(flags);
 
   if (a.size != b.size) {
@@ -1435,18 +1433,18 @@ BUILDDEF b32 string_match(String a, String b, StringMatchFlags flags) {
   return 1;
 }
 
-BUILDDEF b32 string_starts_with(String string, String expected_prefix) {
+LIBDEF b32 string_starts_with(String string, String expected_prefix) {
   return string_match(string_prefix(string, expected_prefix.size),
                       expected_prefix, 0);
 }
 
-BUILDDEF b32 string_ends_with(String string, String expected_suffix) {
+LIBDEF b32 string_ends_with(String string, String expected_suffix) {
   return string_match(string_postfix(string, expected_suffix.size),
                       expected_suffix, 0);
 }
 
-BUILDDEF u64 string_find_needle(String string, u64 start_pos, String needle,
-                                StringMatchFlags flags) {
+LIBDEF u64 string_find_needle(String string, u64 start_pos, String needle,
+                              StringMatchFlags flags) {
   Unused(flags);
   if (needle.size > 0 && needle.size <= string.size) {
     u8 *p = string.ptr + start_pos;
@@ -1464,9 +1462,9 @@ BUILDDEF u64 string_find_needle(String string, u64 start_pos, String needle,
   return string.size;
 }
 
-BUILDDEF StringNode *string_list_push_node_set_string(StringList *list,
-                                                      StringNode *node,
-                                                      String string) {
+LIBDEF StringNode *string_list_push_node_set_string(StringList *list,
+                                                    StringNode *node,
+                                                    String string) {
   SLLQueuePush(list->first, list->last, node);
   list->count += 1;
   list->total_size += string.size;
@@ -1474,21 +1472,21 @@ BUILDDEF StringNode *string_list_push_node_set_string(StringList *list,
   return node;
 }
 
-BUILDDEF StringNode *string_list_push(Arena *arena, StringList *list,
-                                      String string) {
+LIBDEF StringNode *string_list_push(Arena *arena, StringList *list,
+                                    String string) {
   StringNode *node = push_array(arena, StringNode, 1);
   string_list_push_node_set_string(list, node, string);
   return node;
 }
 
-BUILDDEF StringNode *string_list_push_node(StringList *list, StringNode *node) {
+LIBDEF StringNode *string_list_push_node(StringList *list, StringNode *node) {
   SLLQueuePush(list->first, list->last, node);
   list->count += 1;
   list->total_size += node->string.size;
   return node;
 }
 
-BUILDDEF StringNode *string_list_pop_front(StringList *list) {
+LIBDEF StringNode *string_list_pop_front(StringList *list) {
   StringNode *node = 0;
   if (list->count) {
     node = list->first;
@@ -1501,8 +1499,8 @@ BUILDDEF StringNode *string_list_pop_front(StringList *list) {
   return node;
 }
 
-BUILDDEF String string_list_join(Arena *arena, StringList *list,
-                                 StringJoin *optional_params) {
+LIBDEF String string_list_join(Arena *arena, StringList *list,
+                               StringJoin *optional_params) {
   StringJoin join = {0};
   if (optional_params != 0) {
     MemoryCopyStruct(&join, optional_params);
@@ -1531,8 +1529,8 @@ BUILDDEF String string_list_join(Arena *arena, StringList *list,
   return result;
 }
 
-BUILDDEF StringList string_split(Arena *arena, String string, u8 *split_chars,
-                                 u64 split_char_count, StringSplitFlags flags) {
+LIBDEF StringList string_split(Arena *arena, String string, u8 *split_chars,
+                               u64 split_char_count, StringSplitFlags flags) {
   StringList list = {0};
   b32 keep_empties = (flags & StringSplitFlag_KeepEmpties);
   u8 *ptr = string.ptr;
@@ -1561,7 +1559,7 @@ BUILDDEF StringList string_split(Arena *arena, String string, u8 *split_chars,
   return list;
 }
 
-BUILDDEF String string_pushfv(Arena *arena, const char *fmt, va_list args) {
+LIBDEF String string_pushfv(Arena *arena, const char *fmt, va_list args) {
   va_list args2;
   va_copy(args2, args);
   u64 needed_bytes = (u64)vsnprintf(0, 0, fmt, args) + 1;
@@ -1573,7 +1571,7 @@ BUILDDEF String string_pushfv(Arena *arena, const char *fmt, va_list args) {
   return result;
 }
 
-BUILDDEF String stringf(Arena *arena, const char *fmt, ...) {
+LIBDEF String stringf(Arena *arena, const char *fmt, ...) {
   va_list args;
   va_start(args, fmt);
   String result = string_pushfv(arena, fmt, args);
@@ -1581,8 +1579,8 @@ BUILDDEF String stringf(Arena *arena, const char *fmt, ...) {
   return result;
 }
 
-BUILDDEF StringNode *string_list_pushf(Arena *arena, StringList *list,
-                                       const char *fmt, ...) {
+LIBDEF StringNode *string_list_pushf(Arena *arena, StringList *list,
+                                     const char *fmt, ...) {
   va_list args;
   va_start(args, fmt);
   String string = string_pushfv(arena, fmt, args);
@@ -1594,7 +1592,7 @@ BUILDDEF StringNode *string_list_pushf(Arena *arena, StringList *list,
 thread_static TCTX *tctx_thread_local;
 
 // thread-context allocation & selection
-BUILDDEF TCTX *tctx_alloc(void) {
+LIBDEF TCTX *tctx_alloc(void) {
   Arena *arena_0 = arena_alloc();
   Arena *arena_1 = arena_alloc();
   TCTX *tctx = push_array(arena_0, TCTX, 1);
@@ -1603,34 +1601,34 @@ BUILDDEF TCTX *tctx_alloc(void) {
   return tctx;
 }
 
-BUILDDEF void tctx_release(TCTX *tctx) {
+LIBDEF void tctx_release(TCTX *tctx) {
   arena_release(tctx->arenas[1]);
   arena_release(tctx->arenas[0]);
 }
 
-BUILDDEF void tctx_select(TCTX *tctx) {
+LIBDEF void tctx_select(TCTX *tctx) {
   tctx_thread_local = tctx;
 }
 
-BUILDDEF TCTX *tctx_selected(void) {
+LIBDEF TCTX *tctx_selected(void) {
   return tctx_thread_local;
 }
 
 // thread source-locations
-BUILDDEF void tctx_write_srcloc(char *file_name, u64 line_number) {
+LIBDEF void tctx_write_srcloc(char *file_name, u64 line_number) {
   TCTX *tctx = tctx_selected();
   tctx->file_name = file_name;
   tctx->line_number = line_number;
 }
 
-BUILDDEF void tctx_read_srcloc(char **file_name, u64 *line_number) {
+LIBDEF void tctx_read_srcloc(char **file_name, u64 *line_number) {
   TCTX *tctx = tctx_selected();
   *file_name = tctx->file_name;
   *line_number = tctx->line_number;
 }
 
 // scratch arenas
-BUILDDEF Arena *tctx_get_scratch(Arena **conflicts, u64 count) {
+LIBDEF Arena *tctx_get_scratch(Arena **conflicts, u64 count) {
   TCTX *tctx = tctx_selected();
   TODO(nikica) : initialize in begginnig;
   if (!tctx) {
@@ -1656,5 +1654,5 @@ BUILDDEF Arena *tctx_get_scratch(Arena **conflicts, u64 count) {
   return result;
 }
 
-#endif // BUILD_IMPLEMENTATION_DONE_
-#endif // BUILD_IMPLEMENTATION
+#endif // LIB_IMPLEMENTATION_DONE_
+#endif // LIB_IMPLEMENTATION
