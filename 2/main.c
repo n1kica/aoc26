@@ -1,10 +1,12 @@
-#include "../lib/lib.c"
+#define LIB_IMPLEMENTATION
+#include "../lib/lib.h"
 
 #define WAYPOINTS s("roygbvroygbv")
 
 i32 main() {
-  String program = read_file_string("2/input.txt");
-  if (!program.ptr) {
+  Arena *arena = arena_alloc();
+  String program = data_from_file_path(arena, s("2/input.txt"));
+  if (!program.size) {
     fprintf(stderr, "File could not be read!");
     return 67;
   }
@@ -13,7 +15,9 @@ i32 main() {
   u64 distance = 0;
 
   for (u64 i = 0; i < program.size; i++) {
-    i64 pos = string_find_needle(WAYPOINTS, current, program.ptr[i]);
+    u64 pos = string_find_needle(
+                  WAYPOINTS, current, string_from_slice(1, &program.ptr[i]), 0) -
+              current;
     current = (current + pos) % (WAYPOINTS.size / 2);
     distance += pos;
     if (pos == 0) {

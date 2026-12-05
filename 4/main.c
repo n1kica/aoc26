@@ -1,18 +1,25 @@
-#include "../lib/lib.c"
-#include <string.h>
+#define LIB_IMPLEMENTATION
+#include "../lib/lib.h"
 
 i32 main() {
-  String content = read_file_string("4/input.txt");
-  if (!content.ptr) {
+  Arena *arena = arena_alloc();
+  String content = data_from_file_path(arena, s("4/input.txt"));
+  if (!content.size) {
     fprintf(stderr, "Could not read file!");
     return 67;
   }
 
-  String barcode = {malloc(content.size), 0};
-  while (content.size > 0) {
-    String line = string_chop_until(&content, '\n');
-    memcpy(barcode.ptr + barcode.size, line.ptr, line.size);
-    barcode.size += line.size;
+  String barcode = {push_array_no_zero(arena, u8, content.size), 0};
+  u64 pos = 0;
+  while (pos < content.size) {
+    u64 start = pos;
+    while (pos < content.size && content.ptr[pos] != '\n') {
+      pos++;
+    }
+    u64 line_size = pos - start;
+    memcpy(barcode.ptr + barcode.size, content.ptr + start, line_size);
+    barcode.size += line_size;
+    if (pos < content.size) pos++;
   }
 
   u64 answer = barcode.size;
@@ -34,14 +41,13 @@ i32 main() {
           if (barcode.ptr[previous] != '?' &&
               barcode.ptr[window_start + offset] != '?') {
             all_match = 0;
-            goto outer;
+            break;
           }
           i++;
         }
       }
       window_start += window_size;
     }
-  outer:;
     if (all_match) {
       answer = window_size;
       break;

@@ -1,13 +1,15 @@
-#include "../lib/lib.c"
+#define LIB_IMPLEMENTATION
+#include "../lib/lib.h"
 
 i32 main() {
-  String content = read_file_string("3/input.txt");
-  if (!content.ptr) {
+  Arena *arena = arena_alloc();
+  String content = data_from_file_path(arena, s("3/input.txt"));
+  if (!content.size) {
     fprintf(stderr, "Unable to read file!");
     return 67;
   }
 
-  i64 map_len = string_find_needle(content, 0, '\n');
+  i64 map_len = string_find_needle(content, 0, s("\n"), 0);
   u8(*map)[map_len + 1] = (void *)content.ptr;
 
   i64 perfect_squares = 0;
