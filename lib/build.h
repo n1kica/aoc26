@@ -542,6 +542,11 @@ BUILDDEF DenseTime dense_time_from_date_time(DateTime date_time);
 
 BUILDDEF String data_from_file_path(Arena *arena, String path);
 BUILDDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range);
+
+BUILDDEF b32 char_is_upper(u8 c);
+BUILDDEF u8 lower_from_char(u8 c);
+BUILDDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
+                                u8 digit_group_separator);
 BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data);
 BUILDDEF FileProperties properties_from_file(File file);
 // processes
@@ -1071,6 +1076,115 @@ BUILDDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range) {
   if (actual_read_size < result.size) {
     arena_pop_to(arena, pre_pos + actual_read_size);
     result.size = actual_read_size;
+  }
+  return result;
+}
+
+read_only global u8 integer_symbols[16] = {
+    '0', '1', '2', '3', '4', '5', '6', '7',
+    '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
+};
+
+BUILDDEF b32 char_is_upper(u8 c) {
+  return ('A' <= c && c <= 'Z');
+}
+
+BUILDDEF u8 lower_from_char(u8 c) {
+  if (char_is_upper(c)) {
+    c += ('a' - 'A');
+  }
+  return c;
+}
+
+BUILDDEF String string_from_u64(Arena *arena, u64 n, u32 radix, u8 min_digits,
+                                u8 digit_group_separator) {
+  String result = {0};
+  {
+    // rjf: prefix
+    String prefix = {0};
+    switch (radix) {
+    case 16: {
+      prefix = s("0x");
+    } break;
+    case 8: {
+      prefix = s("0o");
+    } break;
+    case 2: {
+      prefix = s("0b");
+    } break;
+    }
+
+    // rjf: determine # of chars between separators
+    u8 digit_group_size = 3;
+    switch (radix) {
+    default:
+      break;
+    case 2:
+    case 8:
+    case 16: {
+      digit_group_size = 4;
+    } break;
+    }
+
+    // rjf: prep
+    u64 needed_leading_0s = 0;
+    {
+      u64 needed_digits = 1;
+      {
+        u64 u64_reduce = n;
+        for (;;) {
+          u64_reduce /= radix;
+          if (u64_reduce == 0) {
+            break;
+          }
+          needed_digits += 1;
+        }
+      }
+      needed_leading_0s =
+          (min_digits > needed_digits) ? min_digits - needed_digits : 0;
+      u64 needed_separators = 0;
+      if (digit_group_separator != 0) {
+        needed_separators =
+            (needed_digits + needed_leading_0s) / digit_group_size;
+        if (needed_separators > 0 &&
+            (needed_digits + needed_leading_0s) % digit_group_size == 0) {
+          needed_separators -= 1;
+        }
+      }
+      result.size =
+          prefix.size + needed_leading_0s + needed_separators + needed_digits;
+      result.ptr = push_array_no_zero(arena, u8, result.size + 1);
+      result.ptr[result.size] = 0;
+    }
+
+    // rjf: fill contents
+    {
+      u64 u64_reduce = n;
+      u64 digits_until_separator = digit_group_size;
+      for (u64 idx = 0; idx < result.size; idx += 1) {
+        if (digits_until_separator == 0 && digit_group_separator != 0) {
+          result.ptr[result.size - idx - 1] = digit_group_separator;
+          digits_until_separator = digit_group_size + 1;
+        } else {
+          result.ptr[result.size - idx - 1] =
+              lower_from_char(integer_symbols[u64_reduce % radix]);
+          u64_reduce /= radix;
+        }
+        digits_until_separator -= 1;
+        if (u64_reduce == 0) {
+          break;
+        }
+      }
+      for (u64 leading_0_idx = 0; leading_0_idx < needed_leading_0s;
+           leading_0_idx += 1) {
+        result.ptr[prefix.size + leading_0_idx] = '0';
+      }
+    }
+
+    // rjf: fill prefix
+    if (prefix.size != 0) {
+      MemoryCopy(result.ptr, prefix.ptr, prefix.size);
+    }
   }
   return result;
 }
