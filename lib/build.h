@@ -457,17 +457,14 @@ BUILDDEF b32 file_match(File a, File b);
 BUILDDEF File file_open(AccessFlags flags, String path);
 BUILDDEF void file_close(File file);
 
-typedef uint8_t  U8;
-typedef uint16_t U16;
-typedef uint32_t U32;
-typedef uint64_t U64;
-typedef int32_t  S32;
-typedef S32      B32;
+#define Swap(T, a, b)                                                          \
+  do {                                                                         \
+    T t__ = a;                                                                 \
+    a = b;                                                                     \
+    b = t__;                                                                   \
+  } while (0)
 
-#define Swap(T,a,b) do{T t__ = a; a = b; b = t__;}while(0)
-
-typedef enum WeekDay
-{
+typedef enum WeekDay {
   WeekDay_Sun,
   WeekDay_Mon,
   WeekDay_Tue,
@@ -476,11 +473,9 @@ typedef enum WeekDay
   WeekDay_Fri,
   WeekDay_Sat,
   WeekDay_COUNT,
-}
-WeekDay;
+} WeekDay;
 
-typedef enum Month
-{
+typedef enum Month {
   Month_Jan,
   Month_Feb,
   Month_Mar,
@@ -494,76 +489,61 @@ typedef enum Month
   Month_Nov,
   Month_Dec,
   Month_COUNT,
-}
-Month;
+} Month;
 
 typedef struct DateTime DateTime;
-struct DateTime
-{
-  U16 micro_sec; // [0,999]
-  U16 msec; // [0,999]
-  U16 sec;  // [0,60]
-  U16 min;  // [0,59]
-  U16 hour; // [0,24]
-  U16 day;  // [0,30]
-  union
-  {
+struct DateTime {
+  u16 micro_sec; // [0,999]
+  u16 msec;      // [0,999]
+  u16 sec;       // [0,60]
+  u16 min;       // [0,59]
+  u16 hour;      // [0,24]
+  u16 day;       // [0,30]
+  union {
     WeekDay week_day;
-    U32 wday;
+    u32 wday;
   };
-  union
-  {
+  union {
     Month month;
-    U32 mon;
+    u32 mon;
   };
-  U32 year; // 1 = 1 CE, 0 = 1 BC
+  u32 year; // 1 = 1 CE, 0 = 1 BC
 };
 
-typedef U64 DenseTime;
+typedef u64 DenseTime;
 
-typedef U32 FilePropertyFlags;
-enum
-{
+typedef u32 FilePropertyFlags;
+enum {
   FilePropertyFlag_IsFolder = (1 << 0),
 };
 
 typedef struct FileProperties FileProperties;
-struct FileProperties
-{
-  U64 size;
+struct FileProperties {
+  u64 size;
   DenseTime modified;
   DenseTime created;
   FilePropertyFlags flags;
 };
 
 typedef union Rng1U64 Rng1U64;
-union Rng1U64
-{
-  struct
-  {
-    U64 min;
-    U64 max;
+union Rng1U64 {
+  struct {
+    u64 min;
+    u64 max;
   };
-  U64 v[2];
-};
-
-typedef struct String8 String8;
-struct String8
-{
-  U8 *str;
-  U64 size;
+  u64 v[2];
 };
 
 #define r1u64(min, max) rng_1u64((min), (max))
-internal Rng1U64 rng_1u64(U64 min, U64 max);
-internal U64 dim_1u64(Rng1U64 r);
+BUILDDEF Rng1U64 rng_1u64(u64 min, u64 max);
+BUILDDEF u64 dim_1u64(Rng1U64 r);
 
-internal DenseTime dense_time_from_date_time(DateTime date_time);
+BUILDDEF DenseTime dense_time_from_date_time(DateTime date_time);
 
-internal String8 data_from_file_path(Arena *arena, String path);
-internal String8 string_from_file_range(Arena *arena, File file, Rng1U64 range);
-internal U64            file_read(File file, Rng1U64 rng, void *out_data);
-internal FileProperties properties_from_file(File file);
+BUILDDEF String data_from_file_path(Arena *arena, String path);
+BUILDDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range);
+BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data);
+BUILDDEF FileProperties properties_from_file(File file);
 // processes
 typedef struct Process Process;
 struct Process {
@@ -701,33 +681,27 @@ BUILDDEF void file_close(File file) {
   (void)result;
 }
 
-internal FilePropertyFlags
-w32_file_property_flags_from_dwFileAttributes(DWORD dwFileAttributes)
-{
+BUILDDEF FilePropertyFlags
+w32_file_property_flags_from_dwFileAttributes(DWORD dwFileAttributes) {
   FilePropertyFlags flags = 0;
-  if(dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
-  {
+  if (dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
     flags |= FilePropertyFlag_IsFolder;
   }
   return flags;
 }
 
-internal void
-w32_date_time_from_system_time(DateTime *out, SYSTEMTIME *in)
-{
-  out->year    = in->wYear;
-  out->mon     = in->wMonth - 1;
-  out->wday    = in->wDayOfWeek;
-  out->day     = in->wDay;
-  out->hour    = in->wHour;
-  out->min     = in->wMinute;
-  out->sec     = in->wSecond;
-  out->msec    = in->wMilliseconds;
+BUILDDEF void w32_date_time_from_system_time(DateTime *out, SYSTEMTIME *in) {
+  out->year = in->wYear;
+  out->mon = in->wMonth - 1;
+  out->wday = in->wDayOfWeek;
+  out->day = in->wDay;
+  out->hour = in->wHour;
+  out->min = in->wMinute;
+  out->sec = in->wSecond;
+  out->msec = in->wMilliseconds;
 }
 
-internal void
-w32_dense_time_from_file_time(DenseTime *out, FILETIME *in)
-{
+BUILDDEF void w32_dense_time_from_file_time(DenseTime *out, FILETIME *in) {
   SYSTEMTIME systime = {0};
   FileTimeToSystemTime(in, &systime);
   DateTime date_time = {0};
@@ -735,48 +709,48 @@ w32_dense_time_from_file_time(DenseTime *out, FILETIME *in)
   *out = dense_time_from_date_time(date_time);
 }
 
-internal U64
-file_read(File file, Rng1U64 rng, void *out_data)
-{
-  if(file_match(file, file_zero())) { return 0; }
-  
-  HANDLE  handle = (HANDLE)file.u64[0];
-  U8     *ptr    = out_data;
-  U64     off    = rng.min;
-  while(off != rng.max)
-  {
-    U64        amt64      = rng.max - off;
-    U32        amt32      = (U32)Min(MB(32), amt64);
-    DWORD      read_size  = 0;
-    OVERLAPPED overlapped = { .Offset = (U32)off, .OffsetHigh = (U32)(off >> 32) };
-    if( ! ReadFile(handle, ptr, amt32, &read_size, &overlapped))
-    {
+BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
+  if (file_match(file, file_zero())) {
+    return 0;
+  }
+
+  HANDLE handle = (HANDLE)file.u64[0];
+  u8 *ptr = out_data;
+  u64 off = rng.min;
+  while (off != rng.max) {
+    u64 amt64 = rng.max - off;
+    u32 amt32 = (u32)Min(MB(32), amt64);
+    DWORD read_size = 0;
+    OVERLAPPED overlapped = {.Offset = (u32)off,
+                             .OffsetHigh = (u32)(off >> 32)};
+    if (!ReadFile(handle, ptr, amt32, &read_size, &overlapped)) {
       break;
     }
     ptr += read_size;
     off += read_size;
   }
-  
-  U64 total_read_size = off - rng.min;
+
+  u64 total_read_size = off - rng.min;
   return total_read_size;
 }
 
-internal FileProperties
-properties_from_file(File file)
-{
-  if(file_match(file, file_zero())) { FileProperties r = {0}; return r; }
+BUILDDEF FileProperties properties_from_file(File file) {
+  if (file_match(file, file_zero())) {
+    FileProperties r = {0};
+    return r;
+  }
   FileProperties props = {0};
   HANDLE handle = (HANDLE)file.u64[0];
   BY_HANDLE_FILE_INFORMATION info;
   BOOL info_good = GetFileInformationByHandle(handle, &info);
-  if(info_good)
-  {
-    U32 size_lo = info.nFileSizeLow;
-    U32 size_hi = info.nFileSizeHigh;
-    props.size     = (U64)size_lo | (((U64)size_hi)<<32);
+  if (info_good) {
+    u32 size_lo = info.nFileSizeLow;
+    u32 size_hi = info.nFileSizeHigh;
+    props.size = (u64)size_lo | (((u64)size_hi) << 32);
     w32_dense_time_from_file_time(&props.modified, &info.ftLastWriteTime);
     w32_dense_time_from_file_time(&props.created, &info.ftCreationTime);
-    props.flags = w32_file_property_flags_from_dwFileAttributes(info.dwFileAttributes);
+    props.flags =
+        w32_file_property_flags_from_dwFileAttributes(info.dwFileAttributes);
   }
   return props;
 }
@@ -892,18 +866,18 @@ BUILDDEF Process process_launch(ProcessLaunchParams *params) {
 
 #elif OS_UNIX
 
+#include <errno.h>
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/mman.h>
-#include <unistd.h>
-#include <errno.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 typedef struct tm tm;
 typedef struct timespec timespec;
 
-internal DateTime lnx_date_time_from_tm(tm in, U32 msec) {
+BUILDDEF DateTime lnx_date_time_from_tm(tm in, u32 msec) {
   DateTime dt = {0};
   dt.sec = in.tm_sec;
   dt.min = in.tm_min;
@@ -915,7 +889,7 @@ internal DateTime lnx_date_time_from_tm(tm in, U32 msec) {
   return dt;
 }
 
-internal DenseTime lnx_dense_time_from_timespec(timespec in) {
+BUILDDEF DenseTime lnx_dense_time_from_timespec(timespec in) {
   DenseTime result = 0;
   {
     struct tm tm_time = {0};
@@ -927,7 +901,7 @@ internal DenseTime lnx_dense_time_from_timespec(timespec in) {
   return result;
 }
 
-internal FileProperties lnx_file_properties_from_stat(struct stat *s) {
+BUILDDEF FileProperties lnx_file_properties_from_stat(struct stat *s) {
   // TODO(nikica):
   // renamed st_ctim -> st_ctimespec
   // renamed st_mtim -> st_mtimespec
@@ -941,17 +915,17 @@ internal FileProperties lnx_file_properties_from_stat(struct stat *s) {
   return props;
 }
 
-internal U64 file_read(File file, Rng1U64 rng, void *out_data) {
+BUILDDEF u64 file_read(File file, Rng1U64 rng, void *out_data) {
   if (file_match(file, file_zero())) {
     return 0;
   }
   int fd = (int)file.u64[0];
-  U64 total_num_bytes_to_read = dim_1u64(rng);
-  U64 total_num_bytes_read = 0;
-  U64 total_num_bytes_left_to_read = total_num_bytes_to_read;
+  u64 total_num_bytes_to_read = dim_1u64(rng);
+  u64 total_num_bytes_read = 0;
+  u64 total_num_bytes_left_to_read = total_num_bytes_to_read;
   for (; total_num_bytes_left_to_read > 0;) {
     int read_result =
-        pread(fd, (U8 *)out_data + total_num_bytes_read,
+        pread(fd, (u8 *)out_data + total_num_bytes_read,
               total_num_bytes_left_to_read, rng.min + total_num_bytes_read);
     if (read_result >= 0) {
       total_num_bytes_read += read_result;
@@ -963,7 +937,7 @@ internal U64 file_read(File file, Rng1U64 rng, void *out_data) {
   return total_num_bytes_read;
 }
 
-internal FileProperties properties_from_file(File file) {
+BUILDDEF FileProperties properties_from_file(File file) {
   if (file_match(file, file_zero())) {
     return (FileProperties){0};
   }
@@ -1049,11 +1023,20 @@ BUILDDEF b32 file_match(File a, File b) {
   return result;
 }
 
-internal Rng1U64 rng_1u64(U64 min, U64 max)                     {Rng1U64 r = {min, max}; if(r.min > r.max) { Swap(U64, r.min, r.max); } return r;}
-internal U64 dim_1u64(Rng1U64 r)                                {U64 c = ((r.max > r.min) ? (r.max - r.min) : 0); return c;}
+BUILDDEF Rng1U64 rng_1u64(u64 min, u64 max) {
+  Rng1U64 r = {min, max};
+  if (r.min > r.max) {
+    Swap(u64, r.min, r.max);
+  }
+  return r;
+}
 
-internal DenseTime
-dense_time_from_date_time(DateTime date_time){
+BUILDDEF u64 dim_1u64(Rng1U64 r) {
+  u64 c = ((r.max > r.min) ? (r.max - r.min) : 0);
+  return c;
+}
+
+BUILDDEF DenseTime dense_time_from_date_time(DateTime date_time) {
   DenseTime result = 0;
   result += date_time.year;
   result *= 12;
@@ -1068,29 +1051,24 @@ dense_time_from_date_time(DateTime date_time){
   result += date_time.sec;
   result *= 1000;
   result += date_time.msec;
-  return(result);
+  return (result);
 }
 
-internal String8
-data_from_file_path(Arena *arena, String path)
-{
-  File file = file_open(AccessFlag_Read|AccessFlag_ShareRead, path);
+BUILDDEF String data_from_file_path(Arena *arena, String path) {
+  File file = file_open(AccessFlag_Read | AccessFlag_ShareRead, path);
   FileProperties props = properties_from_file(file);
-  String8 data = string_from_file_range(arena, file, r1u64(0, props.size));
+  String data = string_from_file_range(arena, file, r1u64(0, props.size));
   file_close(file);
   return data;
 }
 
-internal String8
-string_from_file_range(Arena *arena, File file, Rng1U64 range)
-{
-  U64 pre_pos = arena_pos(arena);
-  String8 result;
+BUILDDEF String string_from_file_range(Arena *arena, File file, Rng1U64 range) {
+  u64 pre_pos = arena_pos(arena);
+  String result;
   result.size = dim_1u64(range);
-  result.str = push_array_no_zero(arena, U8, result.size);
-  U64 actual_read_size = file_read(file, range, result.str);
-  if(actual_read_size < result.size)
-  {
+  result.ptr = push_array_no_zero(arena, u8, result.size);
+  u64 actual_read_size = file_read(file, range, result.ptr);
+  if (actual_read_size < result.size) {
     arena_pop_to(arena, pre_pos + actual_read_size);
     result.size = actual_read_size;
   }
@@ -1540,6 +1518,7 @@ BUILDDEF void tctx_read_srcloc(char **file_name, u64 *line_number) {
 // scratch arenas
 BUILDDEF Arena *tctx_get_scratch(Arena **conflicts, u64 count) {
   TCTX *tctx = tctx_selected();
+  TODO(nikica) : initialize in begginnig;
   if (!tctx) {
     tctx = tctx_alloc();
     tctx_select(tctx);
