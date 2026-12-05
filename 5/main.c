@@ -2,14 +2,6 @@
 #define LIB_IMPLEMENTATION
 #include "../lib/lib.h"
 
-internal void replace(String buf, u8 old, u8 with) {
-  for (u64 i = 0; i < buf.size; i++) {
-    if (buf.ptr[i] == old) {
-      buf.ptr[i] = with;
-    }
-  }
-}
-
 i32 main() {
   Arena *arena = arena_alloc();
   String content = data_from_file_path(arena, s("5/input.txt"));
@@ -45,7 +37,13 @@ i32 main() {
                       string_from_slice(button.size - 3, button.ptr + 2), 10);
         } else if (button.ptr[2] == '-') {
           String s = string_from_u64(tmp.arena, i, 10, 0, 0);
-          replace(s, button.ptr[1], button.ptr[4]);
+          u8 old = button.ptr[1];
+          u8 with = button.ptr[4];
+          for (u64 i = 0; i < s.size; i++) {
+            if (s.ptr[i] == old) {
+              s.ptr[i] = with;
+            }
+          }
           new_val = u64_from_string(s, 10);
         } else if (button.ptr[1] == 'o') {
           String buf = string_skip(string_from_u64(tmp.arena, i, 8, 0, 0), 2);

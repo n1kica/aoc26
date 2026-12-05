@@ -1,19 +1,5 @@
 import os;
 
-fn ascii(c: u8) -> u8[>..] {
-    let out: u8[>..] = [];
-    out.push(c);
-    out
-}
-
-fn replace(buf: u8[>..]&, old: u8, with: u8) {
-    for i in buf.len {
-        if buf[i] == old {
-            buf[i] = with;
-        }
-    }
-}
-
 fn main() {
     let content: u8[>..] = [];
     guard read_file("5/input.txt", content) else {
@@ -41,7 +27,11 @@ fn main() {
                     let s = str(i);
                     let old = button[1];
                     let with = button[4];
-                    s.replace(old, with);
+                    for j in s.len {
+                        if s[j] == old {
+                            s[j] = with;
+                        }
+                    }
                     new = parse_int(s);
                 } else if button[1] == 'o' {
                     var buf: u8[>..] = [];

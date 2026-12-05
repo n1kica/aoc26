@@ -486,10 +486,15 @@ def make_workdir(day, scale, tmp, scale_2d=False):
         w, h = (len(lines[0]) if lines else 0), len(lines)
         step(f"scaled input {scale}×{scale} {dim(f'{w}×{h} → {w * scale}×{h * scale} ({fmt_bytes(len(data))} → {fmt_bytes(len(out))})')}")
     else:
-        # join copies with a newline unless the file already ends with one,
-        # so the last line of one copy never merges with the first line of the next
-        # (single-line inputs like a character stream are concatenated as-is)
-        sep = b"\n" if b"\n" in data and not data.endswith(b"\n") else b""
+        # join copies with a newline (multi-line) or space (single-line space-separated)
+        # unless the file already ends with that separator, so boundary tokens never merge
+        # (single-line character streams with no spaces are concatenated as-is)
+        if b"\n" in data:
+            sep = b"" if data.endswith(b"\n") else b"\n"
+        elif b" " in data:
+            sep = b"" if data.endswith(b" ") else b" "
+        else:
+            sep = b""
         out = sep.join([data] * scale)
         (Path(tmp) / day / "input.txt").write_bytes(out)
         step(f"scaled input {scale}× {dim(f'{fmt_bytes(len(data))} → {fmt_bytes(len(out))}')}")
