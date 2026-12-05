@@ -32,7 +32,7 @@ i32 main() {
       String button = node->string;
       for (u64 i = 0; i < ArrayCount(results); i++) {
         if (savepoint[i] == 0) continue;
-        Temp scratch = scratch_begin(&arena, 1);
+        Temp tmp = temp_begin(arena);
         u64 new_val = i;
         if (button.ptr[1] == '*') {
           new_val =
@@ -43,15 +43,15 @@ i32 main() {
               i / u64_from_string(
                       string_from_slice(button.size - 3, button.ptr + 2), 10);
         } else if (button.ptr[2] == '-') {
-          String s = string_from_u64(scratch.arena, i, 10, 0, 0);
+          String s = string_from_u64(tmp.arena, i, 10, 0, 0);
           replace(s, button.ptr[1], button.ptr[4]);
           new_val = u64_from_string(s, 10);
         } else if (button.ptr[1] == 'o') {
           String buf =
-              string_skip(string_from_u64(scratch.arena, i, 8, 0, 0), 2);
+              string_skip(string_from_u64(tmp.arena, i, 8, 0, 0), 2);
           new_val = u64_from_string(buf, 10);
         } else if (button.ptr[1] == 'b') {
-          String s = string_from_u64(scratch.arena, i, 10, 0, 0);
+          String s = string_from_u64(tmp.arena, i, 10, 0, 0);
           String slice = string_chop(s, 1);
           new_val = u64_from_string(slice, 10);
         } else {
@@ -60,12 +60,12 @@ i32 main() {
                 string_from_slice(button.size - 2, button.ptr + 1), 10);
           } else {
             String s = string_cat(
-                scratch.arena, string_from_u64(scratch.arena, i, 10, 0, 0),
+                tmp.arena, string_from_u64(tmp.arena, i, 10, 0, 0),
                 string_from_slice(button.size - 2, button.ptr + 1));
             new_val = u64_from_string(s, 10);
           }
         }
-        scratch_end(scratch);
+        temp_end(tmp);
         if (new_val < 10000) {
           if (!results[new_val]) {
             changes = 1;
