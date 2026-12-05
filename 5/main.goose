@@ -21,7 +21,7 @@ fn main() {
         exit(67);
     }
 
-    let buttons = content[..^1].split(" ");
+    let buttons = content.split(" ");
     var results: bool[10000] = [false; 10000];
     results[0] = true;
 
@@ -30,55 +30,37 @@ fn main() {
         for button in buttons {
             for i in results.len {
                 if savepoint[i] == false { continue } // skip no ops
-
+                var new = i;
                 if button[1] == '*' {
-                    let new = i * parse_int(button[2..^1]);
-                    if (new >= 10000) { continue };
-                    results[new] = true;
-                    //print("[*A]: ", new);
+                    new = i * parse_int(button[2..^1]);
                 } else if button[1] == '/' {
-                    let new = i / parse_int(button[2..^1]);
-                    if (new >= 10000) { continue };
-                    results[new] = true;
-                    //print("[/A]: ", new);
+                    new = i / parse_int(button[2..^1]);
                 } else if button[2] == '-' {
                     let s = str(i);
                     let old = button[1];
                     let with = button[4];
                     s.replace(old, with);
-                    let new = parse_uint(s);
-                    if (new >= 10000) { continue };
-                    results[new] = true;
-                    //print("[A->B]: ", new);
+                    new = parse_int(s);
                 } else if button[1] == 'o' {
                     var buf: u8[>..] = [];
                     format_int(buf, i, 8);
-                    let new = parse_uint(buf);
-                    if (new >= 10000) { continue };
-                    results[new] = true;
-                    //print("[oct]: ", new);
+                    new = parse_int(buf);
                 } else if button[1] == 'b' {
                     let s = str(i);
                     let slice = s[..^1];
-                    let new = parse_uint(slice);
-                    if (new >= 10000) { continue };
-                    results[new] = true;
-                    //print("[bksp]: ", new);
+                    new = parse_int(slice);
                 } else {
                     if i == 0 {
-                        let new = parse_uint(button[1..^1]);
-                        if (new >= 10000) { continue };
-                        results[new] = true;
-                        //print("[A]: ", new);
+                        new = parse_int(button[1..^1]);
                     } else {
                         var s = str(i);
                         s.append(button[1..^1]);
-                        let new = parse_uint(s);
-                        if (new >= 10000) { continue };
-                        //print("[A]: ", new);
-                        results[new] = true;
+                        new = parse_int(s);
                     }
                 }
+                if (new < 10000) {
+                    results[new] = true;
+                };
             }
         }
     }
