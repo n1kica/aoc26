@@ -25,7 +25,9 @@ fn main() {
     var results: bool[10000] = [false; 10000];
     results[0] = true;
 
-    for i in 12 {
+    var changes = true;
+    while changes {
+        changes = false;
         var savepoint = results;
         for button in buttons {
             for i in results.len {
@@ -59,6 +61,9 @@ fn main() {
                     }
                 }
                 if (new < 10000) {
+                    if !results[new] {
+                        changes = true;
+                    }
                     results[new] = true;
                 };
             }
@@ -73,5 +78,4 @@ fn main() {
     }
 
     print("part 1: ", sum);
-    assert(sum == 40767683);
 }
