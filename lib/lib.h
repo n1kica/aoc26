@@ -197,9 +197,9 @@ typedef double f64;
 #define read_only __attribute__((section(".rodata")))
 #endif
 #if COMPILER_MSVC
-#define thread_static __declspec(thread)
+#define thread_static static __declspec(thread)
 #else
-#define thread_static __thread
+#define thread_static static __thread
 #endif
 
 // linked list macro helpers
@@ -894,15 +894,33 @@ LIBDEF DateTime lnx_date_time_from_tm(tm in, u32 msec) {
 }
 
 LIBDEF DenseTime lnx_dense_time_from_timespec(timespec in) {
-  DenseTime result = 0;
-  {
-    struct tm tm_time = {0};
-    gmtime_r(&in.tv_sec, &tm_time);
-    DateTime date_time =
-        lnx_date_time_from_tm(tm_time, in.tv_nsec / Million(1));
-    result = dense_time_from_date_time(date_time);
+  i64 secs = (i64)in.tv_sec;
+  i64 days = secs / 86400;
+  i64 rem = secs % 86400;
+  if (rem < 0) {
+    rem += 86400;
+    days -= 1;
   }
-  return result;
+  i64 z = days + 719468;
+  i64 era = (z >= 0 ? z : z - 146096) / 146097;
+  u64 doe = (u64)(z - era * 146097);
+  u64 yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  i64 y = (i64)yoe + era * 400;
+  u64 doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  u64 mp = (5 * doy + 2) / 153;
+  u64 d = doy - (153 * mp + 2) / 5 + 1;
+  u64 m = mp < 10 ? mp + 3 : mp - 9;
+  y += (m <= 2);
+
+  DateTime date_time = {0};
+  date_time.year = (u32)y;
+  date_time.mon = (u32)(m - 1);
+  date_time.day = (u16)(d - 1);
+  date_time.hour = (u16)(rem / 3600);
+  date_time.min = (u16)((rem % 3600) / 60);
+  date_time.sec = (u16)(rem % 60);
+  date_time.msec = (u16)(in.tv_nsec / Million(1));
+  return dense_time_from_date_time(date_time);
 }
 
 LIBDEF FileProperties lnx_file_properties_from_stat(struct stat *s) {
@@ -975,8 +993,6 @@ LIBDEF void release_memory(void *ptr, u64 size) {
 }
 
 LIBDEF File file_open(AccessFlags flags, String path) {
-  Temp scratch = scratch_begin(0, 0);
-  String path_copy = string_push_copy(scratch.arena, path);
   i32 unix_flags = 0;
   b32 write = (flags & (AccessFlag_Write | AccessFlag_Append)) != 0;
   if (flags & AccessFlag_Read && write) {
@@ -996,12 +1012,11 @@ LIBDEF File file_open(AccessFlags flags, String path) {
     unix_flags |= O_TRUNC;
   }
   unix_flags |= O_CLOEXEC;
-  i32 fd = open((char *)path_copy.ptr, unix_flags, 0755);
+  i32 fd = open((char *)path.ptr, unix_flags, 0755);
   File handle = {0};
   if (fd != -1) {
     handle.u64[0] = (u64)fd;
   }
-  scratch_end(scratch);
   return handle;
 }
 
@@ -1085,28 +1100,26 @@ read_only global u8 integer_symbols[16] = {
 };
 
 // NOTE(rjf): Includes reverses for uppercase and lowercase hex.
-read_only global u8 integer_symbol_reverse[128] =
-{
-  0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08,0x09,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0xFF,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0xFF,0x0A,0x0B,0x0C,0x0D,0x0E,0x0F,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
-  0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,
+read_only global u8 integer_symbol_reverse[128] = {
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
 };
 
-LIBDEF u64
-u64_from_string(String string, u32 radix)
-{
+LIBDEF u64 u64_from_string(String string, u32 radix) {
   u64 x = 0;
-  if(1 < radix && radix <= 16)
-  {
-    for(u64 i = 0; i < string.size; i += 1)
-    {
+  if (1 < radix && radix <= 16) {
+    for (u64 i = 0; i < string.size; i += 1) {
       x *= radix;
-      x += integer_symbol_reverse[string.ptr[i]&0x7F];
+      x += integer_symbol_reverse[string.ptr[i] & 0x7F];
     }
   }
   return x;
@@ -1405,7 +1418,7 @@ LIBDEF String string_range(u8 *first, u8 *one_past_last) {
 LIBDEF String string_cat(Arena *arena, String s1, String s2) {
   String str;
   str.size = s1.size + s2.size;
-  str.ptr = push_array(arena, u8, str.size + 1);
+  str.ptr = push_array_no_zero(arena, u8, str.size + 1);
   MemoryCopy(str.ptr, s1.ptr, s1.size);
   MemoryCopy(str.ptr + s1.size, s2.ptr, s2.size);
   str.ptr[str.size] = 0;
@@ -1415,7 +1428,7 @@ LIBDEF String string_cat(Arena *arena, String s1, String s2) {
 LIBDEF String string_push_copy(Arena *arena, String s) {
   String str;
   str.size = s.size;
-  str.ptr = push_array(arena, u8, str.size + 1);
+  str.ptr = push_array_no_zero(arena, u8, str.size + 1);
   MemoryCopy(str.ptr, s.ptr, s.size);
   str.ptr[str.size] = 0;
   return str;

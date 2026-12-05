@@ -1,3 +1,4 @@
+#define LIBDEF static
 #define LIB_IMPLEMENTATION
 #include "../lib/lib.h"
 

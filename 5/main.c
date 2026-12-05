@@ -1,3 +1,4 @@
+#define LIBDEF static
 #define LIB_IMPLEMENTATION
 #include "../lib/lib.h"
 
@@ -47,8 +48,7 @@ i32 main() {
           replace(s, button.ptr[1], button.ptr[4]);
           new_val = u64_from_string(s, 10);
         } else if (button.ptr[1] == 'o') {
-          String buf =
-              string_skip(string_from_u64(tmp.arena, i, 8, 0, 0), 2);
+          String buf = string_skip(string_from_u64(tmp.arena, i, 8, 0, 0), 2);
           new_val = u64_from_string(buf, 10);
         } else if (button.ptr[1] == 'b') {
           String s = string_from_u64(tmp.arena, i, 10, 0, 0);
@@ -59,9 +59,9 @@ i32 main() {
             new_val = u64_from_string(
                 string_from_slice(button.size - 2, button.ptr + 1), 10);
           } else {
-            String s = string_cat(
-                tmp.arena, string_from_u64(tmp.arena, i, 10, 0, 0),
-                string_from_slice(button.size - 2, button.ptr + 1));
+            String s =
+                string_cat(tmp.arena, string_from_u64(tmp.arena, i, 10, 0, 0),
+                           string_from_slice(button.size - 2, button.ptr + 1));
             new_val = u64_from_string(s, 10);
           }
         }
